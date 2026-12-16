@@ -2,13 +2,13 @@
   "version": 1,
   "tokens": {
     "theme": "dark",
-    "accent": "#2d2d2f",
+    "accent": "#BCA9FF",
     "background": "",
     "font": "jakarta",
-    "radius": 5,
-    "pageWidth": 1020,
+    "radius": 18,
+    "pageWidth": 1180,
     "cardPadding": 26,
-    "cardGap": 46,
+    "cardGap": 24,
     "lineHeight": 192,
     "titleScale": 92,
     "headingColor": "",
@@ -16,15 +16,15 @@
     "textColor": "",
     "dimColor": "",
     "linkColor": "",
-    "badgeColor": "#262636"
+    "badgeColor": ""
   },
   "blocks": [
     {
       "id": "header",
       "enabled": true,
-      "align": "left",
-      "gap": 50,
-      "bg": "#222325"
+      "align": "space-between",
+      "gap": 36,
+      "bg": ""
     },
     {
       "id": "announce",
@@ -39,7 +39,7 @@
       "align": "left",
       "gap": 34,
       "bg": "",
-      "titleSize": 44
+      "titleSize": 52
     },
     {
       "id": "carousel",
@@ -60,7 +60,7 @@
       "id": "feed",
       "enabled": true,
       "align": "center",
-      "gap": 102,
+      "gap": 60,
       "bg": "",
       "columns": 2
     },
