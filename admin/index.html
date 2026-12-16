@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png" />
-  <link href="/admin/config.yml" type="text/yaml" rel="cms-config-url" />
+  <link href="/admin/config.yml?v=studio1" type="text/yaml" rel="cms-config-url" />
   <link rel="stylesheet" href="/admin/skin.css?v=3" />
   <!-- 提前握手：登录后 Decap 全程打 api.github.com，图床上传也早连 -->
   <link rel="preconnect" href="https://api.github.com" crossorigin />
@@ -25,7 +25,7 @@
   -->
   <link rel="preload" as="script" href="/admin/imgbed-media.js" />
   <link rel="preload" as="script" href="/admin/tags-widget.js" />
-  <link rel="preload" as="script" href="/admin/carousel-slots.js" />
+  <link rel="preload" as="script" href="/admin/studio.js" />
   <link rel="preload" as="script" href="/admin/auto-date.js" />
   <link rel="preload" as="script" href="/admin/color-button.js" />
   <style>
@@ -63,29 +63,6 @@
       100% { transform: translateX(560%); }
     }
     #bootHint { max-width: 30em; }
-    /* 右下角入口：跳到可视化布局编辑器 */
-    #designer-entry {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 99999;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 999px;
-      background: #6366f1;
-      color: #fff !important;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: .2px;
-      transition: filter .18s ease;
-    }
-    #designer-entry:hover {
-      filter: brightness(.93);
-    }
-    #designer-entry .ic { font-size: 15px; line-height: 1; }
   </style>
   <!--
     ★ 读请求内存缓存：专治「每点一下集合卡片都转圈 loading entry」。
@@ -94,6 +71,8 @@
     是个同步小脚本（~2KB），放 head 末尾既不影响启动屏渲染，又能保证顺序。
   -->
   <script src="/admin/boot-cache.js"></script>
+  <link rel="stylesheet" href="/admin/studio.css">
+  <script src="/assets/reel.js"></script>
 </head>
 <body>
   <div id="boot">
@@ -107,11 +86,6 @@
       换线路重试
     </button>
   </div>
-
-  <a id="designer-entry" href="/admin/designer/">
-    <span class="ic">🎨</span>
-    <span>可视化布局编辑器</span>
-  </a>
 
   <script>
     /*
@@ -183,8 +157,7 @@
          * 查不到实现，后台会直接配置报错。顺序如下：
          *   ① /admin/imgbed-media.js   —— 图床媒体库（media_library.name = imgbed）
          *   ② /admin/tags-widget.js    —— 自定义标签控件（widget: tags）
-         *   ③ /admin/carousel-slots.js —— 轮播图占位提示（不注册 widget，只给内置的
-         *                                 「加入首页轮播图」开关外挂一块面板 + 满员拦截）
+         *   ③ /admin/studio.js —— 图片选择器与快捷入口
          *   ④ /admin/auto-date.js      —— 自动日期（不注册任何东西，只监听 DOM 与
          *                                 图床上传事件；放在最后，万一挂了也不影响后台）
          */
@@ -192,7 +165,7 @@
           [
             '/admin/imgbed-media.js',
             '/admin/tags-widget.js',
-            '/admin/carousel-slots.js',
+            '/admin/studio.js',
             '/admin/auto-date.js',
           ],
           start
