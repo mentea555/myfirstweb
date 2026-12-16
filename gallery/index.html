@@ -668,25 +668,144 @@
       .sheet-nav:active { transform: translateY(-50%); }
       .tile.is-loading::after, .sheet-media.is-loading::after { animation: none; }
     }
+    /* Gallery navigation and artwork tools */
+    .gallery-wide .container { padding:0 clamp(14px,2.2vw,44px) 66px }
+    .gallery-wide .topbar,.gallery-wide .page-head { max-width:none }
+    .topbar { position:sticky; top:0; z-index:10; padding:17px 0; margin-bottom:16px; gap:14px;
+      background:color-mix(in srgb,var(--bg) 92%,transparent); backdrop-filter:blur(18px); }
+    .topbar:before { content:""; position:absolute; inset:0 calc(-1 * clamp(14px,2.2vw,44px)); z-index:-1; background:inherit; border-bottom:1px solid var(--card-border); pointer-events:none }
+    .home-mark { display:inline-flex; gap:10px; align-items:center; font-size:16px; font-weight:750; color:var(--text-strong); text-decoration:none; letter-spacing:-.03em }
+    .home-mark span { max-width:20vw; text-overflow:ellipsis; white-space:nowrap; overflow:hidden }
+    .home-mark img { width:39px; height:39px; border-radius:50%; object-fit:cover }
+    .find { display:flex; align-items:center; gap:12px; flex:1; border-radius:30px; padding:0 18px; color:var(--text-dim); background:var(--chip-bg); border:1px solid var(--card-border); margin-inline:1vw }
+    .find:focus-within { box-shadow:0 0 0 2px var(--accent) }
+    .find input { min-width:0; flex:1; border:none; font:inherit; font-size:14px; color:var(--text); height:45px; background:none; outline:none }
+    .find input::placeholder { color:var(--text-dim) }
+    .tool,.tile-save,.pin-open,.swatch,.more-like button { appearance:none; border:0; background:none; color:inherit; font:inherit; cursor:pointer }
+    .tool { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 17px; min-height:42px; border-radius:28px; font-weight:600; font-size:14px; background:var(--chip-bg); text-decoration:none }
+    .tool:hover { background:var(--hover-border) }
+    .tool[aria-pressed=true],.primary-tool { background:var(--accent); color:var(--accent-on,#161425) }
+    .primary-tool:hover { background:var(--accent); filter:brightness(1.08) }
+    .tool:disabled { opacity:.5; cursor:default }
+    .ico { width:19px; height:19px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linejoin:round; stroke-linecap:round }
+    [aria-pressed=true] .heart { fill:currentColor }
+    .gallery-wide .page-head { border:none; margin-bottom:18px; padding:0 }
+    .page-title { margin:0; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; display:inline-block; font-size:1.92rem; vertical-align:middle; letter-spacing:-.035em }
+    .page-title::after { display:none }
+    .page-sub { display:inline; margin:0; font-size:14px; vertical-align:middle }
+    .gallery-strip { display:flex; align-items:center; margin-bottom:14px; gap:12px }
+    .page-head .filter-bar { margin:0; gap:7px; flex:1 }
+    #filterBar .chip { font-weight:550; border:0; font-size:14px; padding:9px 19px }
+    #filterBar .chip:not(.is-active) { background:none }
+    #filterBar .chip:not(.is-active):hover { background:var(--chip-bg) }
+    #filterBar .chip.is-active { color:var(--bg); background:var(--text-strong) }
+    .art-count { margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums }
+    #density { display:flex; gap:2px; padding:3px; border-radius:24px; background:var(--chip-bg) }
+    #density button { min-height:32px; padding:0 11px; background:none; color:var(--text-dim) }
+    #density button[aria-pressed=true] { color:var(--text-strong); background:var(--hover-border) }
+    :root { --masonry-gap:16px; --masonry-radius:17px }
+    .masonry .tile { border:0; box-shadow:none; background:var(--chip-bg); transition:none }
+    .masonry .tile:hover,.masonry .tile:active { transform:none }
+    .pin-open { width:100%; display:block; position:relative; padding:0; text-align:left; cursor:zoom-in }
+    .pin-open:focus-visible { outline:3px solid var(--accent); outline-offset:-4px }
+    .pin-caption { display:flex; flex-direction:column; position:absolute; bottom:0; inset-inline:0; padding:42px 15px 12px;
+      color:white; background:linear-gradient(transparent,#0c081bd1); opacity:0; transition:opacity .18s; line-height:1.5; pointer-events:none }
+    .pin-caption strong { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .pin-caption small { font-size:12px; opacity:.85 }
+    .tile-save { position:absolute; top:10px; right:10px; z-index:2; display:grid; place-items:center; width:38px; height:38px;
+      background:#161423a8; border:1px solid #ffffff38; border-radius:50%; color:white; backdrop-filter:blur(10px); opacity:0; transition:opacity .18s,background .18s }
+    .tile:hover .pin-caption,.tile:focus-within .pin-caption,.tile:hover .tile-save,.tile:focus-within .tile-save,.tile-save[aria-pressed=true] { opacity:1 }
+    .tile-save[aria-pressed=true] { background:#fff; color:#e04871; border-color:transparent }
+    .tile-save:hover { opacity:1; background:#fff; color:#e04871 }
+    .pin-tools { display:flex; align-items:center; gap:8px; margin:0 34px 20px 0 }
+    .pin-tools .tool { font-size:13px; padding:0 13px; min-height:39px }
+    .pin-tools .round { width:39px; padding:0 }
+    .pin-tools #saveArt { margin-right:auto }
+    .sheet-side-scroll { padding-top:24px }
+    .sheet-side-scroll h3 { font-size:14px; font-weight:650; color:var(--text-strong) }
+    .detail-section { padding-top:17px; border-top:1px solid var(--card-border); margin-top:24px }
+    .color-label { display:flex; justify-content:space-between; align-items:baseline; gap:8px }
+    .color-label span { color:var(--text-dim); font-size:12px; font-variant-numeric:tabular-nums }
+    #swatches { display:flex; height:54px; border-radius:12px; overflow:hidden; margin:10px 0 6px }
+    .swatch { flex:1; min-width:0; transition:flex .18s; position:relative; padding:0 }
+    .swatch:hover,.swatch:focus-visible { flex:1.75; outline:2px solid white; outline-offset:-3px }
+    .more-like { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:11px }
+    .more-like button { padding:0; border-radius:11px; overflow:hidden; background:var(--chip-bg) }
+    .more-like img { display:block; width:100%; aspect-ratio:4/5; object-fit:cover; transition:transform .2s }
+    .more-like button:hover img { transform:scale(1.06) }
+    #galleryTip { position:fixed; bottom:clamp(16px,4vh,48px); left:50%; transform:translateX(-50%); width:max-content; max-width:90vw; z-index:10000;
+      border-radius:20px; padding:9px 19px; background:var(--text-strong); color:var(--bg); box-shadow:0 5px 20px #0002; font-size:14px; pointer-events:none }
+    .link-result { width:100%; font:inherit; color:var(--text); background:var(--chip-bg); border:none; margin-bottom:10px }
+    @media (hover:none),(max-width:820px) {
+      .tile-save { opacity:1; width:35px; height:35px; top:7px; right:7px }
+      .pin-caption { display:none }
+    }
+    @media(max-width:820px) {
+      :root { --masonry-gap:10px; --masonry-radius:13px }
+      .topbar { padding:11px 0; gap:10px; margin-bottom:18px }
+      .home-mark { margin-right:auto; font-size:14px; gap:7px }
+      .home-mark span { max-width:calc(100vw - 245px) }
+      .home-mark img { width:32px; height:32px }
+      .find { flex-basis:100%; order:4; margin:0; padding-inline:14px }
+      .find input { font-size:16px; height:39px }
+      .tool { min-height:37px; font-size:13px; gap:5px; padding-inline:12px }
+      .topbar .ico { width:17px; height:17px }
+      .topbar .tool span.label { display:none }
+      .gallery-strip { gap:7px; margin-bottom:10px }
+      .page-head .filter-bar { flex:1 1 100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:3px }
+      #filterBar .chip { font-size:13px; padding:8px 13px; white-space:nowrap }
+      .art-count { flex:none; margin:0 auto 0 0 }
+      .gallery-wide .page-head { position:relative; margin-bottom:12px }
+      .page-title { font-size:1.44rem }
+      .page-sub { display:none }
+      .gallery-strip .art-count { margin:0 auto 0 0; flex:none }
+      .pin-tools { margin:0 0 11px }
+      .sheet-side-scroll { padding:16px 18px 44px }
+      .detail-section { margin-top:16px; padding-top:12px }
+    }
+    @media(max-width:365px) {
+      .home-mark { font-size:0; gap:0 }
+      .topbar { gap:6px }
+    }
+    @media(prefers-reduced-motion:reduce) { .pin-caption,.tile-save,.swatch,.more-like img { transition:none } }
+
+
   </style>
 </head>
-<!-- gallery-wide：让瀑布流铺满整屏（页头/标题仍收在 --page-width 内） -->
+<!-- 图墙和顶部工具栏共用同一组页边距 -->
 <body class="gallery-wide">
   <main class="container">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <path id="heartPath" d="M12 21 3.6 12.5C-1.6 7.2 5.6-.4 11 4.8l1 1 1-1c5.4-5.2 12.6 2.4 7.4 7.7Z"/>
+      <path id="shufflePath" d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/>
+    </defs></svg>
     <div class="topbar">
-      <a class="back-link" href="/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6"/>
-        </svg>
-        <span>返回首页</span>
-      </a>
-      <span class="site-name" id="siteName"></span>
+      <a class="home-mark" href="/" aria-label="返回首页" title="返回首页"><img src="/assets/images/1000013097.gif" alt=""><span id="siteName"></span></a>
+      <label class="find">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" aria-label="搜索作品" id="gallerySearch" placeholder="搜索作品、标签或日期" autocomplete="off">
+      </label>
+      <button class="tool primary-tool" type="button" id="surprise" aria-label="随机一幅" title="随机一幅" disabled>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#shufflePath"/></svg><span class="label">随机一幅</span>
+      </button>
+      <button class="tool" id="favorites" type="button" aria-pressed="false" title="查看此浏览器的收藏">
+        <svg class="ico heart" viewBox="0 0 24 24" aria-hidden="true"><use href="#heartPath"/></svg>收藏 <span id="savedCount">0</span>
+      </button>
     </div>
-
     <div class="page-head">
-      <h1 class="page-title" id="pageTitle">画廊</h1>
-      <p class="page-sub" id="pageSub"></p>
+      <div class="gallery-strip">
+        <h1 class="page-title" id="pageTitle">画廊</h1>
+        <p class="page-sub" id="pageSub"></p>
+        <span class="art-count" id="artCount" aria-live="polite"></span>
+        <div id="density" role="group" aria-label="布局">
+          <button class="tool" type="button" data-dense="0" aria-pressed="true" aria-label="大图" title="大图">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+          </button>
+          <button class="tool" type="button" data-dense="1" aria-pressed="false" aria-label="紧凑" title="紧凑">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" stroke-width="4" style="stroke-linecap:round;stroke-width:4"><path d="M5 5h.1M12 5h.1M19 5h.1M5 12h.1M12 12h.1M19 12h.1M5 19h.1M12 19h.1M19 19h.1"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="filter-bar" id="filterBar" hidden></div>
     </div>
 
@@ -694,6 +813,7 @@
       <div class="status-box"><div class="spinner"></div><p>正在加载画廊…</p></div>
     </div>
   </main>
+  <div id="galleryTip" hidden role="status"></div>
 
   <!-- ============ 展开抽屉：左大图 + 右文字 ============ -->
   <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -718,12 +838,33 @@
 
       <div class="sheet-side">
         <div class="sheet-side-scroll">
+          <div class="pin-tools">
+            <button type="button" class="tool" id="saveArt">收藏</button>
+            <button type="button" class="tool round" id="shuffleAgain" aria-label="换一幅" title="换一幅">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#shufflePath"/></svg>
+            </button>
+            <button type="button" class="tool round" id="copyLink" aria-label="复制作品链接" title="复制作品链接">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 1-3 3a4.25 4.25 0 0 0 6 6l3-3m-4-8 3-3a4.25 4.25 0 0 1 6 6l-3 3"/></svg>
+            </button>
+            <a class="tool round" id="original" aria-label="查看原图" title="查看原图" target="_blank" rel="noopener noreferrer">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7m0-7-10 10M9 5H4v15h15v-5"/></svg>
+            </a>
+          </div>
+          <input id="copyFallback" class="link-result" aria-label="复制内容" hidden readonly>
           <h2 class="sheet-title" id="sheetTitle"></h2>
           <div class="sheet-meta">
             <span id="sheetDate"></span>
             <span id="sheetTags"></span>
           </div>
           <div class="sheet-body" id="sheetBody"></div>
+          <section class="detail-section" id="palette" hidden>
+            <div class="color-label"><h3>作品配色</h3><span id="colorHint"></span></div>
+            <div id="swatches"></div>
+          </section>
+          <section class="detail-section" hidden>
+            <h3>继续探索</h3>
+            <div class="more-like" id="moreLike"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -917,15 +1058,15 @@
        原图始终完好无损 —— 这只是显示端的临时压缩版本。
        失败链路：缩略代理 → 原图直连 → 无参代理 → 占位块。
        ============================================================ */
-    const THUMB_W = 480;   // 列宽目标 236px，480px 覆盖 2 倍屏足够
+    const THUMB_W = 640;
 
     function thumbUrl(url) {
       if (!proxiableImage(url)) return url;
-      return IMG_PROXY + encodeURIComponent(url) + '&w=' + THUMB_W + '&output=webp&q=85';
+      return IMG_PROXY + encodeURIComponent(url) + '&w=' + (dense ? 480 : THUMB_W) + '&output=webp&q=90';
     }
     function fullUrl(url) {
       if (!proxiableImage(url)) return url;
-      return IMG_PROXY + encodeURIComponent(url) + '&w=1920&output=webp&q=90';
+      return IMG_PROXY + encodeURIComponent(url) + '&w=1920&output=webp&q=93';
     }
 
     /* ============================================================
@@ -1370,61 +1511,211 @@
       if (!host) return;
       const w = host.clientWidth || window.innerWidth;
 
-      /* 列宽目标约 236px —— Pinterest 的图墙也是这个量级。
-         不写死「多少 px 用几列」，而是拿宽度除以目标列宽，
-         这样在任意宽度下都能得到自然的结果，中间不会出现
-         「宽度涨了但列数不变 → 卡片被拉得很宽」的突兀段。 */
-      const TARGET = 236;
-      const GAP = 16;
-      let cols = Math.floor((w + GAP) / (TARGET + GAP));
-      // 保底 2 列（1 列在手机上会显得很空洞），封顶 8 列（再多单张就太小了）
-      cols = Math.max(2, Math.min(8, cols));
+      const target = dense ? 168 : 270;
+      const gap = w < 790 ? 10 : 16;
+      const cols = Math.max(dense ? 3 : 2, Math.min(dense ? 11 : 8, Math.floor((w + gap) / (target + gap))));
 
       columnCount = cols;
       placeTiles();
     }
 
+    const saveKey = 'mentea.gallery.saved.v1';
+    let saved = new Set();
+    try {
+      const list = JSON.parse(localStorage.getItem(saveKey) || '[]');
+      if (Array.isArray(list)) saved = new Set(list.filter(f => typeof f === 'string'));
+    } catch {}
+    let savedOnly = false, query = '', dense = false, lastRandom = '';
+    let sheetItems = null, activeArt = null, toastTimer, colorVersion = 0;
+    const heart = '<svg class="ico heart" viewBox="0 0 24 24" aria-hidden="true"><use href="#heartPath"/></svg>';
+    const paletteCache = new Map();
+    function notify(message) {
+      clearTimeout(toastTimer);
+      $('galleryTip').textContent = message;
+      $('galleryTip').hidden = false;
+      toastTimer = setTimeout(() => { $('galleryTip').hidden = true; }, 2300);
+    }
+
     function visibleItems() {
-      if (activeTag === '全部') return allItems;
-      return allItems.filter((it) => it.tags.some((t) => t === activeTag));
+      const parts = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      return allItems.filter(it =>
+        (!savedOnly || saved.has(it.filename)) &&
+        (activeTag === '全部' || it.tags.includes(activeTag)) &&
+        parts.every(word => it.search.includes(word)));
+    }
+    function savedButton(btn, it, detail = false) {
+      const selected = saved.has(it.filename);
+      btn.setAttribute('aria-pressed',String(selected));
+      btn.setAttribute('aria-label',(selected ? '取消收藏' : '收藏') + ' ' + it.title);
+      btn.title = selected ? '取消收藏' : '收藏到此浏览器';
+      if (detail) btn.innerHTML = heart + (selected ? '已收藏' : '收藏');
+    }
+    function updateCount() {
+      $('savedCount').textContent = allItems.filter(it => saved.has(it.filename)).length;
+      $('favorites').setAttribute('aria-pressed',String(savedOnly));
+    }
+    function toggleSave(it) {
+      if (!it) return;
+      const add = !saved.has(it.filename);
+      if (add) saved.add(it.filename);
+      else saved.delete(it.filename);
+      let message = add ? '已收藏到此浏览器' : '已取消收藏';
+      try { localStorage.setItem(saveKey,JSON.stringify([...saved])); }
+      catch { message = '浏览器存储不可用，收藏仅在本页保留'; }
+      updateCount();
+      if (activeArt) savedButton($('saveArt'), activeArt, true);
+      if (savedOnly) renderGallery();
+      else {
+        const i = visibleItems().indexOf(it);
+        const btn = $('galleryHost').querySelector('[data-save="'+i+'"]');
+        if (btn) savedButton(btn,it);
+      }
+      notify(message);
+    }
+    function browseAll() {
+      activeTag = '全部';
+      query = $('gallerySearch').value = '';
+      savedOnly = false;
+      updateCount();
+      renderFilters();
+      renderGallery();
+    }
+    function surprise() {
+      const items = sheetItems || visibleItems();
+      if (!items.length) return;
+      const except = activeArt?.filename || lastRandom;
+      const pool = items.length > 1 ? items.filter(it => it.filename !== except) : items;
+      const it = pool[Math.floor(Math.random() * pool.length)];
+      lastRandom = it.filename;
+      openSheet(items.indexOf(it));
+    }
+    async function copyText(value, message) {
+      try { await navigator.clipboard.writeText(value); notify(message); }
+      catch {
+        const field = $('copyFallback');
+        field.hidden = false;
+        field.value = value;
+        field.focus();
+        field.select();
+        notify('已选中文字，请手动复制');
+      }
+    }
+
+    // Quantize a small image, then choose six common but visually distinct colours.
+    function swatchColors(img) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 72;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img,0,0,72,72);
+      const rgba = ctx.getImageData(0,0,72,72).data;
+      const bins = new Map();
+      for (let i=0;i<rgba.length;i+=4) {
+        if (rgba[i+3]<155) continue;
+        const k = (rgba[i]>>5)*64+(rgba[i+1]>>5)*8+(rgba[i+2]>>5);
+        const cell = bins.get(k) || {n:0,sum:[0,0,0]};
+        cell.n++;
+        for (let j=0;j<3;j++) cell.sum[j]+=rgba[i+j];
+        bins.set(k,cell);
+      }
+      const groups = Array.from(bins.values(), b => ({n:b.n, rgb:b.sum.map(x=>Math.round(x/b.n))}));
+      const colors = [];
+      while (colors.length<6 && groups.length) {
+        let best=-1, score=-1;
+        groups.forEach(({n,rgb},i) => {
+          const gap = colors.length ? Math.min(...colors.map(c=>Math.hypot(...rgb.map((x,j)=>x-c[j])))) : 1;
+          const rank = Math.sqrt(n) * gap;
+          if (rank>score) { best=i; score=rank; }
+        });
+        colors.push(groups.splice(best,1)[0].rgb);
+      }
+      const light = c => .299*c[0]+.587*c[1]+.114*c[2];
+      return colors.sort((a,b)=>light(a)-light(b)).map(c=>'#'+c.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase());
+    }
+    async function drawPalette(it) {
+      const version = ++colorVersion;
+      $('swatches').replaceChildren();
+      $('palette').hidden = false;
+      $('colorHint').textContent = '正在取色…';
+      let colors = paletteCache.get(it.cover);
+      if (!colors) {
+        const sample = new Image();
+        sample.crossOrigin = 'anonymous';
+        sample.referrerPolicy = 'no-referrer';
+        const small = proxiableImage(it.cover) ? IMG_PROXY + encodeURIComponent(it.cover) + '&w=144&output=webp&q=90' : it.cover;
+        for (const src of new Set([small, it.cover])) {
+          try {
+            sample.src = src;
+            await sample.decode();
+            colors = swatchColors(sample);
+            if (colors.length) { paletteCache.set(it.cover,colors); break; }
+          } catch {}
+          if (version !== colorVersion) return;
+        }
+      }
+      if (version !== colorVersion) return;
+      if (!colors?.length) { $('palette').hidden = true; return; }
+      const hint = $('colorHint');
+      hint.textContent = '点击复制色号';
+      colors.forEach(hex => {
+        const b = document.createElement('button');
+        b.type='button'; b.className='swatch'; b.title=hex;
+        b.setAttribute('aria-label','复制色号 '+hex);
+        b.style.backgroundColor=hex;
+        b.onfocus = b.onpointerenter = () => { hint.textContent=hex; };
+        b.onclick = () => { hint.textContent=hex; copyText(hex,'已复制 '+hex); };
+        $('swatches').append(b);
+      });
+    }
+
+    function related(it, items) {
+      const host = $('moreLike');
+      host.replaceChildren();
+      const score = other => other.tags.filter(tag=>it.tags.includes(tag)).length * 1e12 -
+        Math.abs((Date.parse(it.date)||0) - (Date.parse(other.date)||0));
+      const matches = items.filter(p=>p!==it).sort((a,b)=>score(b)-score(a)).slice(0,3);
+      host.parentElement.hidden = matches.length===0;
+      for (const m of matches) {
+        const b=document.createElement('button');
+        b.type='button'; b.title=m.title; b.setAttribute('aria-label','继续看 '+m.title);
+        const img = new Image();
+        img.alt=m.title; img.src=thumbUrl(m.cover);
+        img.onerror=()=>{img.onerror=null; img.src=m.cover;};
+        b.append(img); b.onclick=()=>openSheet(items.indexOf(m)); host.append(b);
+      }
     }
 
     function renderGallery() {
       const host = $('galleryHost');
-      applyColumns();
-
       const items = visibleItems();
-      const count = document.querySelector('.art-count');
-      if (count) count.textContent = items.length + ' 幅作品';
+      $('artCount').textContent = items.length + ' 幅作品';
+      $('surprise').disabled = items.length === 0;
       if (!items.length) {
-        host.innerHTML = '<div class="status-box"><p>' +
-          escapeHtml((galleryEmptyText || '').trim() || '这里还没有内容。') + '</p></div>';
+        const msg = !allItems.length ? galleryEmptyText || '还没有作品。' :
+          savedOnly && $('savedCount').textContent === '0' ?
+            '还没有收藏。点击作品上的爱心，就可以在这里找到它。' : '没有找到匹配的作品。';
+        host.innerHTML = '<div class="status-box"><p>' + escapeHtml(msg) + '</p>' +
+          (allItems.length ? '<button class="tool" id="showAll" type="button">查看全部作品</button>' : '') + '</div>';
+        if ($('showAll')) $('showAll').onclick = browseAll;
         return;
       }
-
-      // 首屏前几张立刻加载（配合 preconnect 最快出图），其余滚到哪加载到哪
-      const EAGER = columnCount * 2;
-      const html = items.map((it, i) => {
-        const alt = it.title ? it.title : '插画';
-        const eager = i < EAGER;
-        return '<button class="tile is-loading" type="button" data-idx="' + i + '" ' +
-          'aria-label="' + escapeHtml('打开：' + alt) + '">' +
-          '<img class="tile-img" data-state="loading" alt="' + escapeHtml(alt) + '" ' +
-          (eager ? 'loading="eager" fetchpriority="high" ' : 'loading="lazy" ') +
-          'decoding="async" src="' + escapeHtml(thumbUrl(it.cover)) + '" ' +
-          'data-original="' + escapeHtml(it.cover) + '">' +
-          '<span class="tile-hint" aria-hidden="true">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-            'stroke-linecap="round" stroke-linejoin="round">' +
-            '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>' +
-          '</span>' +
-        '</button>';
+      const html = items.map((it,i) => {
+        const alt = escapeHtml(it.title || '插画');
+        const pin = saved.has(it.filename);
+        return '<article class="tile is-loading" data-idx="'+i+'">' +
+          '<button type="button" class="pin-open" aria-label="打开：'+alt+'">' +
+          '<img class="tile-img" data-state="loading" alt="'+alt+'" ' +
+          (i < columnCount ? 'loading="eager" ' : 'loading="lazy" ') +
+          'decoding="async" src="'+escapeHtml(thumbUrl(it.cover))+'" data-original="'+escapeHtml(it.cover)+'">' +
+          '<span class="pin-caption"><strong>'+alt+'</strong><small>'+escapeHtml(it.tags.slice(0,3).join(' · '))+'</small></span></button>' +
+          '<button type="button" class="tile-save" data-save="'+i+'" aria-pressed="'+pin+'" aria-label="'+
+          (pin?'取消收藏 ':'收藏 ')+alt+'">'+heart+'</button></article>';
       }).join('');
-
-      host.innerHTML = '<div class="masonry" id="masonry">' + html + '</div>';
-      placeTiles();
+      host.innerHTML = '<div class="masonry" id="masonry">'+html+'</div>';
+      applyColumns();
       bindTileImages();
     }
+
+
 
     /* 图片加载链路：缩略代理 → 原图直连 → 无参代理 → 占位块。
        ⚠️ 每换一个源都要**重新挂** load/error 监听（{once:true} 的监听器
@@ -1495,18 +1786,17 @@
       // 只统计本页出现过的标签，不做全站标签
       const counts = new Map();
       allItems.forEach((it) => it.tags.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
-      const tags = Array.from(counts.keys());
+      const tags = Array.from(counts.keys()).filter(tag => counts.get(tag) < allItems.length || tag === activeTag);
 
       // 标签只有一个（就是画廊标签本身）时没必要显示筛选条
-      if (tags.length < 2) { bar.hidden = true; bar.innerHTML = ''; return; }
+      if (!tags.length) { bar.hidden = true; bar.innerHTML = ''; return; }
 
       const mk = (label, active) =>
         '<button class="chip' + (active ? ' is-active' : '') + '" type="button" ' +
         'aria-pressed="' + active + '" data-tag="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>';
 
       bar.innerHTML = mk('全部', activeTag === '全部') +
-        tags.map((t) => mk(t, activeTag === t)).join('') +
-        '<span class="art-count" aria-live="polite"></span>';
+        tags.map((t) => mk(t, activeTag === t)).join('');
       bar.hidden = false;
     }
 
@@ -1521,40 +1811,60 @@
        ============================================================ */
     let sheetPushed = false;
 
-    function pushSheetHistory() {
-      if (sheetPushed) return;
-      try {
-        history.pushState({ galSheet: 1 }, '', location.pathname + location.search + location.hash);
-        sheetPushed = true;
-      } catch (e) { /* 个别沙箱（file:// / 受限 iframe）不让 push，忽略即可 */ }
+    const artId = it => it.filename.replace(/\.mdx?$/i,'');
+    function artURL(it) {
+      const url = new URL(location.href);
+      if (it) url.searchParams.set('art',artId(it));
+      else url.searchParams.delete('art');
+      return url.href;
     }
-
-    /** 关抽屉时把那条历史吃掉：先落标记再 back，免得 back 触发的 popstate 又绕回来 */
+    function pushSheetHistory(it) {
+      try {
+        if (sheetPushed) history.replaceState({galSheet:1},'',artURL(it));
+        else history.pushState({galSheet:1},'',artURL(it));
+        sheetPushed = true;
+      } catch {}
+    }
     function dropSheetHistory() {
       if (!sheetPushed) return;
       sheetPushed = false;
-      try { history.back(); } catch (e) {}
+      history.back();
     }
-
-    window.addEventListener('popstate', () => {
-      if (!sheetPushed) return;          // 这条历史不是我们压的 → 正常返回上一页
-      sheetPushed = false;               // 浏览器已经把它消费掉了
-      const sheet = $('sheet');
-      if (sheet && !sheet.hidden) closeSheet({ fromHistory: true });
+    window.addEventListener('popstate', e => {
+      const id = new URL(location.href).searchParams.get('art');
+      if (e.state?.galSheet && id) {
+        if (!visibleItems().some(it => artId(it) === id)) browseAll();
+        const idx = visibleItems().findIndex(it => artId(it) === id);
+        if (idx >= 0) { sheetPushed = true; openSheet(idx); return; }
+      }
+      sheetPushed = false;
+      if (currentIndex >= 0) closeSheet({fromHistory:true});
     });
 
-    /* ============================================================
-       抽屉：左大图 + 右文字
-       ============================================================ */
     let lastFocus = null;
 
     function openSheet(idx) {
-      const items = visibleItems();
-      if (idx < 0 || idx >= items.length) return;
+      const items = sheetItems || visibleItems();
+      if (!items[idx]) return;
+      if (!sheetItems) lastFocus = document.activeElement;
       currentIndex = idx;
-      lastFocus = document.activeElement;
-
+      sheetItems = items;
       const it = items[idx];
+      activeArt = it;
+      document.querySelector('main').inert = true;
+      savedButton($('saveArt'), it, true);
+      $('copyFallback').hidden = true;
+      $('shuffleAgain').disabled = items.length < 2;
+      $('original').hidden = true;
+      try {
+        const url = new URL(it.cover, location.href);
+        if (['https:', 'http:'].includes(url.protocol)) {
+          $('original').href = url.href;
+          $('original').hidden = false;
+        }
+      } catch {}
+      drawPalette(it);
+      related(it,items);
       const sheet = $('sheet');
       const media = $('sheetMedia');
       const img = $('sheetImg');
@@ -1624,7 +1934,7 @@
       $('sheetNext').disabled = idx >= items.length - 1;
 
       // ---- 显示 ----
-      if (!sheetPushed) pushSheetHistory();   // 只在「从关到开」这一次入栈，左右切换不重复入栈
+      pushSheetHistory(it);   // 只在「从关到开」这一次入栈，左右切换不重复入栈
       sheet.hidden = false;
       // 强制一次 reflow，保证 transition 从初始态开始（否则会是瞬开）
       void sheet.offsetWidth;
@@ -1643,7 +1953,11 @@
       sheet.classList.remove('show');
       document.body.classList.remove('sheet-locked');
       currentIndex = -1;
+      activeArt = sheetItems = null;
+      colorVersion++;
+      document.querySelector('main').inert = false;
       const finish = () => {
+        if (currentIndex >= 0) return;
         sheet.hidden = true;
         const img = $('sheetImg');
         img.removeAttribute('src');
@@ -1656,13 +1970,13 @@
       sheet.addEventListener('transitionend', once, { once: true });
       setTimeout(once, 320);
 
-      if (lastFocus && typeof lastFocus.focus === 'function') {
+      if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === 'function') {
         lastFocus.focus({ preventScroll: true });
       }
     }
 
     function stepSheet(delta) {
-      const items = visibleItems();
+      const items = sheetItems || visibleItems();
       const next = currentIndex + delta;
       if (next < 0 || next >= items.length) return;
       openSheet(next);
@@ -1709,8 +2023,20 @@
       }
 
       allItems = buildItems(posts, g.tag);
+      allItems.forEach(it => {
+        it.search = [it.title,it.date,formatDate(it.date),...it.tags,it.body,it.filename].join(' ').toLowerCase();
+      });
+      updateCount();
+      applyColumns();
       renderFilters();
       renderGallery();
+      const id = new URL(location.href).searchParams.get('art');
+      if (id) {
+        const idx = allItems.findIndex(it => artId(it) === id);
+        history.replaceState(null,'',artURL(null));
+        if (idx >= 0) openSheet(idx);
+        else notify('这幅作品已移走，看看其他作品吧');
+      }
       // marked/DOMPurify 晚到不影响这里（正文是点击时才渲染的）
     })();
 
@@ -1722,8 +2048,35 @@
       const tile = e.target.closest('.tile');
       if (!tile) return;
       const idx = parseInt(tile.dataset.idx, 10);
-      if (!isNaN(idx)) openSheet(idx);
+      if (e.target.closest('[data-save]')) toggleSave(visibleItems()[idx]);
+      else if (!isNaN(idx)) openSheet(idx);
     });
+
+    $('gallerySearch').oninput = e => {
+      query = e.target.value;
+      if (allItems.length) renderGallery();
+      if (window.scrollY > 0) window.scrollTo(0,0);
+    };
+    $('favorites').onclick = () => {
+      savedOnly = !savedOnly;
+      activeTag = '全部';
+      query = $('gallerySearch').value = '';
+      updateCount();
+      renderFilters();
+      renderGallery();
+      window.scrollTo(0,0);
+    };
+    $('density').onclick = e => {
+      const b = e.target.closest('[data-dense]');
+      if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      dense = b.dataset.dense === '1';
+      for (const btn of $('density').children) btn.setAttribute('aria-pressed',String(btn === b));
+      applyColumns();
+      if (allItems.length) renderGallery();
+    };
+    $('surprise').onclick = $('shuffleAgain').onclick = surprise;
+    $('saveArt').onclick = () => toggleSave(activeArt);
+    $('copyLink').onclick = () => copyText(artURL(activeArt),'已复制作品链接');
 
     // 筛选
     $('filterBar').addEventListener('click', (e) => {
@@ -1758,7 +2111,7 @@
     // 键盘：Esc 关闭 / ←→ 切换
     document.addEventListener('keydown', (e) => {
       const sheet = $('sheet');
-      if (!sheet || sheet.hidden) return;
+      if (!sheet || sheet.hidden || currentIndex < 0 || e.target === $('copyFallback') && e.key !== 'Escape') return;
       if (e.key === 'Escape') { closeSheet(); return; }
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepSheet(-1); return; }
       if (e.key === 'ArrowRight') { e.preventDefault(); stepSheet(1); }

@@ -652,7 +652,7 @@
       border: 1px solid var(--card-border);
       border-radius: var(--radius);
       background: var(--chip-bg);
-      perspective: 1600px;      /* 两侧卡片的 rotateY 要有它才有立体感 */
+
       /* 拖拽：横向手势留给自己（纵向仍然交给页面滚动），鼠标是「抓手」 */
       touch-action: pan-y;
       cursor: grab;
@@ -679,17 +679,17 @@
     /* 被「拿起来」的那一张：临时压到最上层。
        （按着旁边的卡拖时它本来被中间的卡盖住，抬到最上面才看得见它在跟手。） */
     .carousel-slide.is-dragging-card { z-index: 300 !important; }
+    #carousel .carousel-slide { border: 0; box-shadow: none; }
     .carousel-slide {
       position: absolute;
       top: 50%;
-      left: 50%;
-      width: var(--carousel-card-w, 240px);
-      height: var(--carousel-card-h, 320px);
+      left: var(--centre-x, 50%);
+      /* Leave transparent pixels outside the artwork for the rotated texture's edge samples. */
+      width: calc(var(--carousel-card-w, 240px) + 12px);
+      height: calc(var(--carousel-card-h, 320px) + 12px);
       margin: 0;
-      overflow: hidden;
-      border-radius: calc(var(--radius) - 2px);
-      background: var(--chip-bg);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
+      overflow: visible;
+      background: none;
       cursor: pointer;
       opacity: 1;
       visibility: visible;
@@ -697,13 +697,12 @@
          --drag = 手指正拖着它的临时位移（只有被拿起的那一张有值，其它卡恒为 0） */
       transform: translate(-50%, -50%) translateX(calc(var(--dx, 0px) + var(--drag, 0px))) rotate(var(--rot, 0deg)) scale(var(--s, 1));
       transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1),
-                  box-shadow 0.4s ease, visibility 0s;
-      will-change: transform;
+                  visibility 0s;
     }
     /* 「退后」的那几张：盖一层深色薄纱。
        卡片本身仍是不透明的，所以不会透出后面的卡；薄纱在卡内自成一格，
        薄纱变厚变薄时只是这一张变暗变亮，不会漏出别的东西的边。 */
-    .carousel-slide::after {
+    .carousel-frame::after {
       content: '';
       position: absolute;
       inset: 0;
@@ -736,23 +735,20 @@
     /* 中间那张：层级最高（z-index 由 JS 给），点它才是「看大图」 */
     .carousel-slide.is-current {
       cursor: zoom-in;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
     }
     .carousel-slide:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    /* 作品原图有横有竖 —— 用 cover 会把竖图裁成一条（画面被切掉大半）。
-       所以前景一律「完整显示」，空出来的两边用同一张图放大模糊铺底，
-       横图竖图都不会出现突兀的黑边。背景用 inherit 拿到行内设的那张图，
-       不额外发请求（同一个网址浏览器只会取一次）。 */
-    .carousel-slide::before {
-      content: '';
+    .carousel-frame {
       position: absolute;
-      inset: -40px;
-      background-image: inherit;
-      background-size: cover;
-      background-position: center;
-      filter: blur(26px) brightness(0.68) saturate(1.1);
-      pointer-events: none;
+      inset: 6px;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: #1b1c29;
+      box-shadow: 0 6px 14px #0004;
+      isolation: isolate;
     }
+    #carousel .is-current .carousel-frame { box-shadow: 0 6px 16px #0005; }
+    .carousel-slide:not(.is-current) .carousel-img { object-fit:cover }
+    /* Contain the entire centre image. The matte is never laid over the illustration. */
     .carousel-img {
       position: relative;
       z-index: 1;
@@ -865,7 +861,7 @@
          那 0.42s 里它僵在旧位置上 —— 反倒变成真正的「突然消失」。 */
       .carousel-slide,
       .carousel-slide.is-far,
-      .carousel-slide::after,
+      .carousel-frame::after,
       .carousel-track { transition: none; }
     }
 
@@ -1215,8 +1211,8 @@
     ];
     const DEFAULT_HOMEPAGE = {
       hero_badge: '不可见的滚木',
-      hero_title: '你好，我是闷茶',
-      hero_subtitle: '画画，打游戏，偶尔写点生活随笔。',
+      hero_title: "闷菜 个人网站",
+      hero_subtitle: "喜欢画画，打游戏",
       announcement: '',
       about_enabled: true,
       about_title: '关于我',
@@ -2949,7 +2945,7 @@
        整卡半透明的中间态会透出后面那张卡、连它模糊底图的矩形边一起露出来（主人反馈过）。
        卡片本身永远不透明，只盖一层纱；到 ±2 就封顶，更远的整张隐掉（visibility）。 */
     const CAROUSEL_VEIL = [0, 0.22, 0.50];
-    const CAROUSEL_ROT_DEG = 8;                       // 两侧卡片的倾斜角（度/每档）
+    const CAROUSEL_ROT_DEG = 6;                       // 两侧卡片的倾斜角（度/每档）
 
     const carouselState = {
       slides: [],
@@ -3048,6 +3044,8 @@
         maxH * CAROUSEL_CARD_RATIO
       ));
       const cardH = Math.round(cardW / CAROUSEL_CARD_RATIO);
+      // Align the unrotated card to the pixel grid, even at odd viewport widths.
+      viewport.style.setProperty('--centre-x', (Math.round((w - Math.round(cardW)) / 2) + Math.round(cardW)/2) + 'px');
       const fit = Math.max(0, (w - cardW) / (2 * CAROUSEL_HALF + 0.2));   // 刚好塞得下 3 张的间距
       carouselState.step = Math.round(narrow
         ? Math.min(cardW * CAROUSEL_STEP_RATIO, Math.max(cardW * CAROUSEL_NARROW_STEP, fit))
@@ -3067,7 +3065,7 @@
         const d = carouselOffset(k);
         const ad = Math.abs(d);
         const far = ad > CAROUSEL_HALF;
-        if (!far) loadVisibleSlide(fig);
+        if (!far) loadVisibleSlide(fig, ad ? 'auto' : 'high');
         const lv = Math.min(ad, CAROUSEL_SCALE.length - 1);
         /* ⚠️ 薄纱档位在 ±2 就封顶（不再随距离加深）：
            反正 ±3 之外整张都是隐的，让它的纱保持不变，
@@ -3085,6 +3083,7 @@
         fig.tabIndex = far ? -1 : 0;
         fig.setAttribute('aria-hidden', far ? 'true' : 'false');
       });
+      warmNearbySlides();
     }
 
     function stopCarouselAutoplay() {
@@ -3109,20 +3108,31 @@
       }, sec * 1000);
     }
 
-    // Don't assign a URL (including the blurred backdrop) to off-stage slides.
-    function loadVisibleSlide(fig) {
+    // Keep the first three requests ahead of off-screen artwork.
+    function warmNearbySlides() {
+      if (navigator.connection?.saveData || document.hidden) return;
+      const cards = $('carouselTrack').children;
+      const front = cards[carouselState.index]?.querySelector('img');
+      if (!front?.naturalWidth) return;
+      Array.from(cards).forEach((fig,k) => {
+        const d = carouselOffset(k);
+        if (Math.abs(d) === 2 || d === 3) loadVisibleSlide(fig, 'low');
+      });
+    }
+    function loadVisibleSlide(fig, priority = 'auto') {
       const img = fig.querySelector('img');
-      if (!img || img.hasAttribute('src')) return;
+      if (!img || img.dataset.viaProxy) return;
       const w = parseFloat($('carouselViewport').style.getPropertyValue('--carousel-card-w')) || 330;
-      const target = w * Math.min(window.devicePixelRatio || 1, 3);
-      const width = [480, 640, 800, 960].find(n => n >= target) || 960;
-      const thumb = thumbImageUrl(img.dataset.full, width, 82);
-      img.src = thumb;
-      fig.style.backgroundImage = 'url(' + JSON.stringify(thumb) + ')';
+      const target = w * Math.max(2, Math.min(3, devicePixelRatio || 1));
+      const width = [640, 800, 1024, 1280, 1600].find(n => n >= target) || 1600;
+      img.fetchPriority = priority;
+      if (Number(img.dataset.loadedWidth) >= width) return;
+      img.dataset.loadedWidth = String(width);
+      img.src = thumbImageUrl(img.dataset.full, width, 93);
     }
 
     /**
-     * 轮播图的图片容错：直连失败 → 走图片代理重试 → 仍失败就留一句说明。
+     * 缩略图失败后尝试原图，再尝试无参数代理。
      * ⚠️ 这里刻意**不**把整格抽掉（卡片封面那套会 remove），
      *    否则删掉一格会让后面所有格的 translateX 错位。
      */
@@ -3136,6 +3146,11 @@
       const original = img.dataset.full || img.getAttribute('src') || '';
       let viaProxy = false;
       img.addEventListener('error', () => {
+        if (!viaProxy && original && img.getAttribute('src') !== original) {
+          img.dataset.viaProxy = 'original';
+          img.src = original;
+          return;
+        }
         if (!viaProxy && proxiableImage(original)) {
           viaProxy = true;
           img.setAttribute('data-via-proxy', '1');
@@ -3148,7 +3163,7 @@
           const box = document.createElement('div');
           box.className = 'carousel-fallback';
           box.textContent = '这张图暂时打不开';
-          fig.appendChild(box);
+          fig.querySelector('.carousel-frame').appendChild(box);
         }
       });
     }
@@ -3168,10 +3183,13 @@
         const img = document.createElement('img');
         img.className = 'carousel-img';
         img.loading = 'eager';
-        if (k === 0) img.setAttribute('fetchpriority', 'high');
+        img.addEventListener('load', () => { if (fig.classList.contains('is-current')) warmNearbySlides(); });
         img.alt = s.title || '';
         img.dataset.full = s.src;                  // 看大图用原图
-        fig.appendChild(img);
+        const frame = document.createElement('div');
+        frame.className = 'carousel-frame';
+        frame.appendChild(img);
+        fig.appendChild(frame);
 
         if (c.show_caption !== false && (s.title || s.date)) {
           const cap = document.createElement('figcaption');
@@ -3188,7 +3206,7 @@
             d.textContent = formatDate(s.date);
             cap.appendChild(d);
           }
-          fig.appendChild(cap);
+          frame.appendChild(cap);
         }
         track.appendChild(fig);
       });
@@ -3202,6 +3220,9 @@
         b.className = 'carousel-dot';
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-label', '第 ' + (k + 1) + ' 张');
+        const prepare = () => loadVisibleSlide(track.children[k], 'high');
+        b.addEventListener('pointerenter', prepare);
+        b.addEventListener('focus', prepare);
         b.addEventListener('click', () => showCarouselSlide(k, true));
         dots.appendChild(b);
       });
