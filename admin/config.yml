@@ -1,3 +1,4 @@
+locale: zh_Hans
 backend:
   name: github
   repo: mentea555/myfirstweb
@@ -52,92 +53,49 @@ collections:
   # ==================== 内容：笔记与作品 ====================
   - name: "notes"
     label: "笔记与作品"
-    label_singular: "一篇内容"
-    description: |
-      在这里写的内容，保存后会立即出现在网站首页的卡片流里。只想发到「画廊」页、不上首页的，把下面的「只发画廊」勾上。
-
-      ⚠️ 写新的一篇，请点左侧「New 一篇内容」，不要在旧笔记里写新内容。
-
-      三个 Publish 按钮都会「先把编辑器里的当前内容存进当前这一篇」，所以在旧笔记里改了内容再点，旧的那篇就被覆盖了：
-      - Publish now：保存当前这一篇
-      - Publish and create new：保存当前这一篇，然后开一张全新空白表单
-      - Publish and duplicate：保存当前这一篇，然后开一张复制了本篇内容的新表单（进去第一件事先改标题，否则文件名会自动加上 -1）
+    label_singular: "内容"
+    description: "新建内容或打开已有记录。管理首页展示请使用「首页轮播」。"
+    summary: "{{title}} · {{date | date('YYYY-MM-DD')}}"
+    view_filters:
+      - { label: "草稿", field: "draft", pattern: true }
+      - { label: "仅画廊", field: "gallery_only", pattern: true }
     folder: "content/notes"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
     sortable_fields: ["date", "title"]
     fields:
-      - { label: "标题", name: "title", widget: "string", hint: "卡片上显示的大标题" }
-      - {
-          label: "发布日期",
-          name: "date",
-          widget: "datetime",
-          hint: "决定卡片排序，最新的排在最前。★ 不用手动调了：新建时会自动填今天；上传作品图之后，会自动改成【这张图片文件在电脑上的修改时间】—— 补发以前的作品时它会直接把日期带回那天。你自己改过之后就不会再自动覆盖。",
-        }
-      - {
-          label: "摘要（可选）",
-          name: "description",
-          widget: "text",
-          required: false,
-          hint: "显示在标题下方的一句话简介",
-        }
-      - {
-          label: "封面图/作品图（可选）",
-          name: "thumbnail",
-          widget: "image",
-          required: false,
-          # Decap 对图片字段的 allow_multiple 默认是 true —— 对「单张封面」来说
-          # 一旦多选就会往单值字段里塞数组，把 frontmatter 写坏，所以显式关掉。
-          media_library: { allow_multiple: false },
-          hint: "点「上传」就行 —— 图片会自动传到你的图床，仓库里只留一行网址，不会把仓库撑大。上传面板支持拖拽、Ctrl+V 粘贴截图；也可以直接把已有图片的网址粘进去。（首次上传若提示 401，在面板最上面「🔑 图床认证码」里填一次图床的认证码即可，只存你这台电脑。）",
-        }
-      - {
-          label: "标签（可选，可加多个）",
-          name: "tags",
-          widget: "tags",
-          required: false,
-          default: [],
-          options: ["插画", "随笔", "更新", "测试", "草图", "作品"],
-          hint: "★ 想加几个就加几个：打字后按【回车】（或逗号）就新增一个，也可以点下面的下拉建议；每颗标签右边有个 × 可以删掉。已选好的标签就是最终结果 —— 打了字没按回车直接点别处也会自动收进去，不会白打。前台会自动按标签生成筛选按钮，「插画」这个标签会让文章出现在画廊页。",
-        }
-      - {
-          label: "只发画廊（首页不显示）",
-          name: "gallery_only",
-          widget: "boolean",
-          default: false,
-          required: false,
-          hint: "勾上：这篇会出现在「画廊」页，但不会出现在首页的内容流里（适合随时随手发的插画）。★ 例外：在首页点「#插画」这个标签时，它们会显示出来 —— 相当于一个小画框；点「全部」则看不到，首页保持以文字为主。",
-        }
-      - {
-          label: "加入首页轮播图",
-          name: "carousel",
-          widget: "boolean",
-          default: false,
-          required: false,
-          hint: "轮播区的每个位置 = 笔记里的一张图（封面，或正文里插入的图）。开关下方的面板会列出「现在占了位置的是哪几篇、各占第几张」，以及本篇排第几；位置满了再点这个开关会被拦下，要在已经加入轮播的那一篇里把它关掉，空出位置才能加。上限在「前端页面设置 → 首页轮播图」里调。★ 改完记得按 Publish 保存，首页才会跟着变（面板按已保存的内容算）。",
-        }
+      - { label: "标题", name: "title", widget: "string" }
+      - label: "封面 / 作品图"
+        name: "thumbnail"
+        widget: "image"
+        required: false
+        media_library: { allow_multiple: false }
+      - label: "标签"
+        name: "tags"
+        widget: "tags"
+        multiple: true
+        required: false
+        default: []
+        options: ["插画", "随笔", "影评", "练习", "设计", "作品"]
+        hint: "输入后回车添加。画廊收录有封面、带插画标签的内容。"
+      - label: "正文"
+        name: "body"
+        widget: "richtext"
+        required: false
+        buttons: ["bold", "italic", "strikethrough", "code", "link", "heading-two", "heading-three", "quote", "bulleted-list", "numbered-list"]
+        modes: ["rich_text", "raw"]
+        editor_components: ["image", "code-block"]
+      - { label: "只发画廊", name: "gallery_only", widget: "boolean", default: false, required: false, hint: "需要设置封面并包含画廊标签。" }
+      - { label: "存为草稿", name: "draft", widget: "boolean", default: false, required: false }
       - { label: "置顶", name: "featured", widget: "boolean", default: false, required: false }
-      - {
-          label: "存为草稿（不在前台显示）",
-          name: "draft",
-          widget: "boolean",
-          default: false,
-          required: false,
-        }
-      - {
-          label: "正文内容",
-          name: "body",
-          widget: "richtext",
-          buttons: ["bold", "italic", "strikethrough", "code", "link", "heading-two", "heading-three", "quote", "bulleted-list", "numbered-list"],
-          modes: ["rich_text", "raw"],
-          editor_components: ["image", "code-block"],
-          hint: "想给某段文字上色：先选中那几句话，再点工具栏最右边的「🎨 颜色」按钮选色。文字会变成 {{<c:#ff7a7a>}}像这样{{</c>}} 的标记（这是正常的，发布到网站后就是彩色字）。想撤掉就把带颜色的那段重新选中，点「无」。（另外，编辑器里粉色高亮只是它自带的样式，与文字颜色无关）",
-        }
+      - { label: "发布日期", name: "date", widget: "datetime", hint: "默认今天，上传图片后可自动使用文件日期。" }
+      - { label: "摘要", name: "description", widget: "text", required: false }
+      - { label: "旧版轮播标记", name: "carousel", widget: "hidden", required: false }
 
   # ==================== 前端页面设置（改前端的工具） ====================
   - name: "pages"
-    label: "前端页面设置"
-    description: "改文案在这里；调整页面布局、配色和间距，请点右下角「🎨 可视化布局编辑器」，拖一下就好。"
+    label: "网站设置"
+    description: "选择要修改的页面。布局和配色使用「布局」入口。"
     files:
       - name: "homepage"
         label: "首页内容"
@@ -194,7 +152,7 @@ collections:
               widget: "select",
               options: [{ label: "暗色（默认）", value: "dark" }, { label: "亮色", value: "light" }],
               default: "dark",
-              hint: "用右下角的「可视化布局编辑器」调整可以边改边看效果",
+              hint: "从内容列表的「布局」入口可直接调整并预览",
             }
           - {
               label: "主题强调色",
@@ -508,79 +466,22 @@ collections:
 
       # ==================== 首页轮播图 ====================
       - name: "carousel"
-        label: "首页轮播图"
+        label: "首页轮播"
         file: "content/carousel.json"
-        description: "首页那个会自动播放的图片区。**图片本身来自笔记**：去「笔记与作品」里，给带图的笔记勾上「加入首页轮播图」，它就会出现在这里。轮播区的位置、显隐、间距、高度请在「可视化布局」里调。"
+        editor: { preview: false }
         fields:
-          - {
-              label: "区域标题",
-              name: "title",
-              widget: "string",
-              required: false,
-              default: "近期作品",
-              hint: "轮播区左上角的标题。留空则不显示标题。",
-            }
-          - {
-              label: "标题下方的小字",
-              name: "subtitle",
-              widget: "string",
-              required: false,
-              hint: "留空则不显示。",
-            }
-          - {
-              label: "右上角按钮文字",
-              name: "button_text",
-              widget: "string",
-              required: false,
-              default: "进入画廊",
-              hint: "轮播区右上角那个按钮上的字。留空则隐藏这个按钮。",
-            }
-          - {
-              label: "右上角按钮跳转到",
-              name: "button_url",
-              widget: "string",
-              required: false,
-              default: "/gallery/",
-              hint: "默认 /gallery/ 就是你的画廊页。填完整网址（https:// 开头）也可以指向站外。",
-            }
-          - {
-              label: "最多轮播几张",
-              name: "slide_limit",
-              widget: "number",
-              required: false,
-              default: 8,
-              value_type: "int",
-              min: 1,
-              max: 20,
-              hint: "按日期从新到旧取前几张。一篇笔记里插了好几幅图的话，每幅都算一张。",
-            }
-          - {
-              label: "自动播放",
-              name: "autoplay",
-              widget: "boolean",
-              default: true,
-              required: false,
-              hint: "关掉就只能手动点左右箭头翻页。鼠标移上去时会自动暂停。",
-            }
-          - {
-              label: "每张停留秒数",
-              name: "interval",
-              widget: "number",
-              required: false,
-              default: 5,
-              value_type: "int",
-              min: 2,
-              max: 30,
-              hint: "自动播放时，每张图停多少秒再切下一张。",
-            }
-          - {
-              label: "在图片上显示标题",
-              name: "show_caption",
-              widget: "boolean",
-              default: true,
-              required: false,
-              hint: "在图片左下角显示这篇笔记的标题与日期（图片上有半透明黑底，两种配色模式下都看得清）。",
-            }
+          - label: "轮播图片"
+            name: "slides"
+            widget: "reel"
+            required: false
+            default: []
+          - { label: "自动播放", name: "autoplay", widget: "boolean", default: true, required: false }
+          - { label: "显示标题和日期", name: "show_caption", widget: "boolean", default: true, required: false }
+          - { label: "切换间隔（秒）", name: "interval", widget: "number", value_type: "int", min: 2, max: 30, default: 5 }
+          - { label: "区域标题", name: "title", widget: "string", required: false }
+          - { label: "副标题", name: "subtitle", widget: "string", required: false }
+          - { label: "右上角按钮文字", name: "button_text", widget: "string", required: false }
+          - { label: "按钮链接", name: "button_url", widget: "string", required: false }
 
       # ==================== 接单页（card.menteaweb.com） ====================
       # 这个页面的文案全部在这里改，改完点保存即可，不用碰代码。
