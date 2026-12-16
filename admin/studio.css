@@ -1,0 +1,52 @@
+body { --sk-accent:#6952c6; --sk-accent-soft:#eeeaff; --sk-bg:#f5f5fa }
+.studio-actions,.reel-tools,.reel-filters,.reel-status { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.studio-actions { width:100%; padding:14px 0 0 }
+.studio-actions a { color:#47425e; background:#f2f1f9; border-radius:10px; padding:10px 15px; font:600 14px/1.45 system-ui; text-decoration:none }
+.studio-actions a:first-child,.studio-actions a:hover { background:#6952c6; color:white }
+.studio-actions a:nth-child(3) { background:#eae4ff; color:#5434b9 }
+.studio-actions a:nth-child(3):hover { background:#ded5ff }
+body [class*="CollectionTopContainer"]:has(.studio-actions) { display:block; height:auto; padding:20px 24px; margin-bottom:18px }
+body [class*="ControlPaneContainer"]:has(.reel) { width:100%!important; max-width:1140px!important; margin:auto!important }
+body [class*="ControlContainer"]:has(.reel) { width:100%!important; flex-basis:100%!important; max-width:none!important }
+.reel { font:14px/1.55 system-ui,sans-serif; color:#25253b; text-align:left; container-type:inline-size; width:100%; min-width:0 }
+.reel * { box-sizing:border-box }
+.reel p { padding:15px; color:#706b87 }
+.reel button { color:#464461; cursor:pointer; font:inherit; font-size:13px; font-weight:550; border:none; background:#f4f4f9; border-radius:8px; padding:6px 9px; min-height:32px; white-space:nowrap; margin:0 }
+.reel button:disabled { opacity:.42; cursor:default }
+.reel button:hover:not(:disabled),.reel button[aria-pressed=true] { color:#593cbb; background:#eae5ff }
+.reel .warn { color:#bc384b }
+.reel-status { background:#f0edff; color:#554499; padding:10px 14px; border-radius:10px; margin:6px 0 14px; font-size:13px }
+.reel-board { display:grid; grid-template-columns:minmax(310px, .95fr) minmax(260px,1.2fr); gap:22px }
+.reel-tools { margin:0 0 10px }
+.reel-tools strong { margin-right:auto; font-size:15px }
+.reel-preview { height:165px; background:#1f1e32; border-radius:12px; text-align:center; position:relative; overflow:hidden }
+.reel-preview img { width:100%; height:100%; object-fit:contain }
+.reel-preview span { position:absolute; right:9px; bottom:8px; background:#0008; color:white; padding:2px 8px; border-radius:9px; font-size:12px }
+.reel-queue { list-style:none; margin:9px 0 0; padding:0; overflow-y:auto; max-height:332px }
+.reel-queue li { display:flex; align-items:center; gap:4px; padding:5px 6px; border-radius:10px; cursor:grab; color:#78788c; font-size:12px; font-variant-numeric:tabular-nums; margin:0 }
+.reel-queue li.current { background:#f4f2ff }
+.reel-queue li.replacing { box-shadow:inset 0 0 0 2px #8065dc }
+.reel-queue button { background:transparent; padding:5px 7px }
+.reel-queue button:last-child { font-size:18px; color:#a34158 }
+.reel-queue .reel-pick { display:flex; flex:1; align-items:center; min-width:0; gap:8px; text-align:left; padding:0 }
+.reel-queue img { object-fit:cover; width:36px; height:42px; border-radius:6px; flex:none; pointer-events:none }
+.reel-pick span,.reel-grid span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; display:block }
+.reel-library input { width:100%; font-size:14px }
+.reel-filters { margin:10px 0 }
+.reel-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(98px,1fr)); gap:10px; max-height:415px; overflow-y:auto; align-content:start }
+.reel-grid button { padding:0; overflow:hidden; position:relative; text-align:left; border-radius:10px; line-height:1.2 }
+.reel-grid img { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#e8e7f0 }
+.reel-grid button.picked { opacity:1; background:#e9e4ff; color:#5a3bb5 }
+.reel-grid span { margin:7px 8px 3px }
+.reel-grid small { display:block; margin:0 8px 7px; font-weight:400; color:#716d85 }
+.reel-grid b { position:absolute; top:5px; right:5px; border-radius:50%; background:#17182abe; color:white; padding:4px; width:25px; height:25px; text-align:center }
+.reel-grid .picked b { background:#6346ce }
+@container(max-width:620px) {
+ .reel-board { grid-template-columns:minmax(0,1fr); gap:15px }
+ .reel-preview { height:125px }
+ .reel-queue { max-height:182px }
+ .reel-queue li { gap:1px; padding:4px }
+ .reel-grid { grid-template-columns:repeat(auto-fill,minmax(78px,1fr)) }
+ .reel-queue button { padding:5px }
+}
+
