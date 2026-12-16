@@ -1,17 +1,17 @@
 {
-  "float_buttons_enabled": true,
+  "float_buttons_enabled": false,
   "site_title": "Mentea Website",
   "posts_dir": "content/notes",
   "show_admin_button": false,
   "float_home_enabled": true,
   "body_color": "",
   "heading_color": "",
-  "badge_color": "#262636",
+  "badge_color": "",
   "admin_button_text": "管理后台 →",
   "dim_color": "",
   "float_link_url": "/about/",
   "custom_head": "",
-  "accent_color": "#2d2d2f",
+  "accent_color": "#BCA9FF",
   "posts_limit": 0,
   "site_subtitle": "个人博客小站",
   "text_color": "",
@@ -20,7 +20,7 @@
   "background_color": "",
   "font_family": "jakarta",
   "custom_css": "",
-  "page_width": 1020,
+  "page_width": 1180,
   "float_home_label": "回到首页",
   "theme_mode": "dark",
   "show_tags": true,
@@ -30,12 +30,16 @@
       "url": "/"
     },
     {
-      "label": "内容",
+      "label": "动态",
       "url": "/#feed"
     },
     {
       "label": "画廊",
       "url": "/gallery/"
+    },
+    {
+      "label": "关于我",
+      "url": "/about/"
     }
   ],
   "link_color": "",
