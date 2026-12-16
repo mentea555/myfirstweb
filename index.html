@@ -72,7 +72,7 @@
       --accent: #6366f1;
       --accent-soft: rgba(99, 102, 241, 0.25);
       --radius: 16px;
-      --page-width: 900px;
+      --page-width: 1180px;
       --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
       /* 以下由可视化编辑器（content/layout.json）驱动 */
       --card-padding: 26px;
@@ -1178,10 +1178,10 @@
       site_title: "Mentea Website",
       site_subtitle: '个人博客小站',
       theme_mode: 'dark',
-      accent_color: '#6366f1',
+      accent_color: '#BCA9FF',
       background_color: '',
       font_family: 'jakarta',
-      page_width: 1020,
+      page_width: 1180,
       show_admin_button: false,
       admin_button_text: '管理后台 →',
       nav_links: [],
@@ -1194,7 +1194,7 @@
        *   home_*    首页按钮（固定指向站点首页，一般不用改）
        *   link_*    这个站点自己的「关于我」介绍页（/about/）
        */
-      float_buttons_enabled: true,
+      float_buttons_enabled: false,
       float_home_enabled: true,
       float_home_url: '/',
       float_home_label: '回到首页',
@@ -1209,20 +1209,21 @@
        也保证导航可用，不会整个消失。真实配置一旦到达就会被它覆盖。 */
     const FALLBACK_NAV = [
       { label: '首页', url: '/' },
-      { label: '作品', url: '/#feed' }
+      { label: '动态', url: '/#feed' },
+      { label: '画廊', url: '/gallery/' },
+      { label: '关于我', url: '/about/' }
     ];
     const DEFAULT_HOMEPAGE = {
       hero_badge: '不可见的滚木',
-      hero_title: '欢迎来到我的小站',
-      hero_subtitle: '这里收藏我的数字画作、随笔与灵感碎片。',
+      hero_title: '你好，我是闷茶',
+      hero_subtitle: '画画，打游戏，偶尔写点生活随笔。',
       announcement: '',
       about_enabled: true,
       about_title: '关于我',
       about_body: '这里是我存放作品与想法的地方。',
       footer_text: ''
     };
-    /* 首页轮播图（后台「前端页面设置 → 首页轮播图」）。
-       图片本身不在这里配 —— 来自「勾了加入首页轮播的笔记」。 */
+    // 通过网站设置中的首页轮播管理图片与顺序。
     const DEFAULT_CAROUSEL = {
       title: '近期作品',
       subtitle: '',
@@ -1237,13 +1238,13 @@
       version: 1,
       tokens: {
         theme: 'dark',
-        accent: '#2d2d2f',
+        accent: '#BCA9FF',
         background: '',
         font: 'jakarta',
-        radius: 5,
-        pageWidth: 1020,
+        radius: 18,
+        pageWidth: 1180,
         cardPadding: 26,
-        cardGap: 46,
+        cardGap: 24,
         lineHeight: 192,
         titleScale: 92,
         // 文字颜色：留空表示跟随主题默认。
@@ -1258,11 +1259,11 @@
       },
       blocks: [
         { id: 'announce', enabled: true, align: 'left', gap: 34, bg: '' },
-        { id: 'header', enabled: true, align: 'left', gap: 50, bg: '#222325' },
-        { id: 'hero', enabled: true, align: 'left', gap: 34, bg: '', titleSize: 44 },
+        { id: 'header', enabled: true, align: 'space-between', gap: 36, bg: '' },
+        { id: 'hero', enabled: true, align: 'left', gap: 34, bg: '', titleSize: 52 },
         { id: 'carousel', enabled: true, align: 'stretch', gap: 34, bg: '', height: 440 },
         { id: 'toolbar', enabled: true, align: 'left', gap: 26, bg: '' },
-        { id: 'feed', enabled: true, align: 'center', gap: 102, bg: '', columns: 2 },
+        { id: 'feed', enabled: true, align: 'center', gap: 60, bg: '', columns: 2 },
         { id: 'about', enabled: true, align: 'left', gap: 60, bg: '' },
         { id: 'footer', enabled: true, align: 'center', gap: 0, bg: '' }
       ]
@@ -3210,6 +3211,9 @@
       const section = $('carousel');
       if (!section) return;
 
+      section.removeAttribute('aria-busy');
+      $('carouselEmpty').classList.remove('skeleton-block');
+      $('carouselEmpty').style.removeProperty('height');
       const c = Object.assign({}, DEFAULT_CAROUSEL, cfg || {});
       carouselState.cfg = c;
 
@@ -3574,6 +3578,25 @@
     (async function init() {
       const feed = $('feed');
 
+      // ---- A. 先用内置默认值上屏（0 请求，立即有内容可看）----
+      applySettings(DEFAULT_SETTINGS);
+      applyHomepage(DEFAULT_HOMEPAGE, DEFAULT_SETTINGS);
+      applyLayout(mergeLayout(DEFAULT_LAYOUT));
+      applyTokens(DEFAULT_LAYOUT.tokens, DEFAULT_SETTINGS);
+      setupNavToggle();
+      setupZoom();
+      setupZoomKeyboard();
+      setupCarousel();              // 轮播区的事件只挂一次（重建内容时不重复绑定）
+      setupFeedAnchor();            // 导航「内容」的锚点（让标签栏留在视野里）
+      // 在解析 Markdown 的同时加载站点内容，预留作品区，避免首屏跳动。
+      loadBundle();
+      $('carousel').hidden = false;
+      $('carousel').setAttribute('aria-busy', 'true');
+      $('carouselMore').hidden = true;
+      $('carouselEmpty').hidden = false;
+      $('carouselEmpty').classList.add('skeleton-block');
+      $('carouselEmpty').style.height = 'min(76vw, var(--carousel-height,440px))';
+
       /*
        * 稍等一下 marked / DOMPurify。
        *
@@ -3596,18 +3619,6 @@
           }, 60);
         });
       })();
-
-      // ---- A. 先用内置默认值上屏（0 请求，立即有内容可看）----
-      applySettings(DEFAULT_SETTINGS);
-      applyHomepage(DEFAULT_HOMEPAGE, DEFAULT_SETTINGS);
-      applyLayout(mergeLayout(DEFAULT_LAYOUT));
-      applyTokens(DEFAULT_LAYOUT.tokens, DEFAULT_SETTINGS);
-      setupNavToggle();
-      setupZoom();
-      setupZoomKeyboard();
-      setupCarousel();              // 轮播区的事件只挂一次（重建内容时不重复绑定）
-      setupFeedAnchor();            // 导航「内容」的锚点（让标签栏留在视野里）
-      renderCarousel(null, DEFAULT_CAROUSEL);
 
       // ---- B1. 本地缓存：老访客走这条，几乎瞬开 ----
       const cache = readCache();
@@ -3715,6 +3726,7 @@
         }
       }
 
+      if ($('carousel').hasAttribute('aria-busy')) renderCarousel(null, DEFAULT_CAROUSEL);
       feed.classList.add('is-ready');
 
       // marked / DOMPurify 若还没到位，等它们回来再补渲染一次（自动，无需刷新）
