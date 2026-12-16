@@ -3623,6 +3623,8 @@
       // ---- B1. 本地缓存：老访客走这条，几乎瞬开 ----
       const cache = readCache();
       let showedCache = false;
+      // Preserve a filter selected during the cache-to-network refresh.
+      let activeTag = '全部';
       if (cache && cache.settings) {
         const cs = Object.assign({}, DEFAULT_SETTINGS, cache.settings);
         const ch = Object.assign({}, DEFAULT_HOMEPAGE, cache.homepage || {});
@@ -3638,7 +3640,6 @@
         const limit = parseInt(cs.posts_limit, 10);
         const visible = limit > 0 && cachedPosts ? cachedPosts.slice(0, limit) : cachedPosts;      // 老访客：轮播也用缓存先顶上
         if (cachedPosts && cachedPosts.length) {
-          let activeTag = '全部';
           const renderCached = () => {
             renderPosts(visible, cs, activeTag);
             feed.classList.add('from-cache');
@@ -3684,7 +3685,7 @@
           const limit = parseInt(settings.posts_limit, 10) || 0;
           const feedPosts = limit > 0 ? posts.slice(0, limit) : posts;
 
-          let activeTag = '全部';
+          if (activeTag !== '全部' && !feedPosts.some(p => p.tags.includes(activeTag))) activeTag = '全部';
           const render = () => {
             renderPosts(feedPosts, settings, activeTag);
             feed.classList.remove('from-cache');
