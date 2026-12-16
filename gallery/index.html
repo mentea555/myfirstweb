@@ -235,27 +235,21 @@
     }
     .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    /* ============================================================
-       瀑布流
-       ----------------------------------------------------------
-       用 CSS 多列（column-count）而不是 JS 定位：
-         · 纯 CSS，缩放窗口自动重排，不用监听尺寸重算坐标；
-         · 卡片设置 break-inside: avoid，就不会被拆到两列。
-       代价是「从上到下再从左到右」的阅读顺序（不是横向逐行），
-       对图片墙来说无所谓 —— Pinterest 本身也是纵向堆积。
-       ============================================================ */
-    .masonry {
-      column-gap: var(--masonry-gap);
-      /* 列数由脚本按宽度写进 --cols，这里给个安全默认 */
-      column-count: var(--cols, 3);
+    /* The DOM and the detail-view indexes remain in date order. */
+    .masonry { position:relative; }
+    .masonry .tile { position:absolute; top:0; left:0; margin:0; }
+    .page-head { border-bottom:1px solid var(--card-border); padding-bottom:22px }
+    .site-name { letter-spacing:.02em }
+    .page-title::after { content:""; display:inline-block; width:.24em; height:.24em; background:var(--accent); border-radius:50%; margin-left:.24em }
+    #filterBar .chip { padding:9px 17px; border:0 }
+    .art-count { margin-left:auto; align-self:center; color:var(--text-dim); font-size:13px }
+    @media(max-width:600px) {
+      #filterBar { gap:6px }
+      #filterBar .chip { padding:8px 11px }
+      .art-count { margin:4px 0 0; flex-basis:100% }
     }
 
     .tile {
-      /* 关键：不让卡片被分列切断 */
-      break-inside: avoid;
-      -webkit-column-break-inside: avoid;
-      page-break-inside: avoid;
-      margin: 0 0 var(--masonry-gap);
       border-radius: var(--masonry-radius);
       overflow: hidden;
       position: relative;
@@ -1343,6 +1337,34 @@
        容器有左右内边距（宽屏下还可能有滚动条占位），拿窗口宽度算会偏大。
        `.gallery-wide .container` 已经把 max-width 放开，所以宽屏下这个宽度
        基本等于视口宽，列数自然跟着长上去（Pinterest 的观感）。 */
+    let columnCount = 2;
+    let measureFrame = 0;
+    function scheduleTiles() {
+      if (!measureFrame) measureFrame = requestAnimationFrame(() => {
+        measureFrame = 0;
+        placeTiles();
+      });
+    }
+
+    function placeTiles() {
+      const wall = $('masonry');
+      if (!wall || !wall.clientWidth) return;
+      const tiles = Array.from(wall.children);
+      const gap = parseFloat(getComputedStyle(wall).getPropertyValue('--masonry-gap')) || 12;
+      const width = (wall.clientWidth - gap * (columnCount-1)) / columnCount;
+      const heights = Array(columnCount).fill(0);
+      // Batch width writes, then measure once. Hover transforms don't affect offsetHeight.
+      tiles.forEach(tile => { tile.style.width = width + 'px'; });
+      const sizes = tiles.map(tile => tile.offsetHeight);
+      tiles.forEach((tile,i) => {
+        const col = heights.indexOf(Math.min(...heights));
+        tile.style.left = (width + gap) * col + 'px';
+        tile.style.top = heights[col] + 'px';
+        heights[col] += sizes[i] + gap;
+      });
+      wall.style.height = Math.max(...heights) + 'px';
+    }
+
     function applyColumns() {
       const host = $('galleryHost');
       if (!host) return;
@@ -1358,7 +1380,8 @@
       // 保底 2 列（1 列在手机上会显得很空洞），封顶 8 列（再多单张就太小了）
       cols = Math.max(2, Math.min(8, cols));
 
-      document.documentElement.style.setProperty('--cols', String(cols));
+      columnCount = cols;
+      placeTiles();
     }
 
     function visibleItems() {
@@ -1371,6 +1394,8 @@
       applyColumns();
 
       const items = visibleItems();
+      const count = document.querySelector('.art-count');
+      if (count) count.textContent = items.length + ' 幅作品';
       if (!items.length) {
         host.innerHTML = '<div class="status-box"><p>' +
           escapeHtml((galleryEmptyText || '').trim() || '这里还没有内容。') + '</p></div>';
@@ -1378,7 +1403,7 @@
       }
 
       // 首屏前几张立刻加载（配合 preconnect 最快出图），其余滚到哪加载到哪
-      const EAGER = 6;
+      const EAGER = columnCount * 2;
       const html = items.map((it, i) => {
         const alt = it.title ? it.title : '插画';
         const eager = i < EAGER;
@@ -1397,6 +1422,7 @@
       }).join('');
 
       host.innerHTML = '<div class="masonry" id="masonry">' + html + '</div>';
+      placeTiles();
       bindTileImages();
     }
 
@@ -1415,6 +1441,7 @@
             settled = true;
             if (tile) tile.classList.remove('is-loading');
             img.dataset.state = 'ok';
+            scheduleTiles();
             return;
           }
           const orig = img.dataset.original || '';
@@ -1444,6 +1471,7 @@
             '<rect x="3" y="4.5" width="18" height="15" rx="2.6"/>' +
             '<circle cx="8.6" cy="10" r="1.6"/><path d="m4 17 5-4.6 4.2 3.6L17 12l3 3"/></svg>';
           img.replaceWith(ph);
+          scheduleTiles();
         };
         const watch = () => {
           // 缓存里已经是成品图的情况（换 src 后 complete 可能立刻为 true）
@@ -1474,10 +1502,11 @@
 
       const mk = (label, active) =>
         '<button class="chip' + (active ? ' is-active' : '') + '" type="button" ' +
-        'data-tag="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>';
+        'aria-pressed="' + active + '" data-tag="' + escapeHtml(label) + '">' + escapeHtml(label) + '</button>';
 
       bar.innerHTML = mk('全部', activeTag === '全部') +
-        tags.map((t) => mk(t, activeTag === t)).join('');
+        tags.map((t) => mk(t, activeTag === t)).join('') +
+        '<span class="art-count" aria-live="polite"></span>';
       bar.hidden = false;
     }
 
