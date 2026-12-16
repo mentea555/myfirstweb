@@ -3,8 +3,37 @@
   "subtitle": "",
   "button_text": "进入画廊",
   "button_url": "/gallery/",
-  "slide_limit": 8,
   "autoplay": true,
   "interval": 5,
-  "show_caption": true
+  "show_caption": true,
+  "slides": [
+    {
+      "file": "2026-12-11-26-12-11.md",
+      "src": "https://cloudflare-imgbed-bnw.pages.dev/file/1797053884976_首图.webp"
+    },
+    {
+      "file": "2026-11-25-26-11-25.md",
+      "src": "https://cloudflare-imgbed-bnw.pages.dev/file/1795863252321_灵梦9.webp"
+    },
+    {
+      "file": "2026-11-22-26-11-22.md",
+      "src": "https://cloudflare-imgbed-bnw.pages.dev/file/1795863203130_odpc赛图3.webp"
+    },
+    {
+      "file": "2026-10-27-26-10-27.md",
+      "src": "https://cloudflare-imgbed-bnw.pages.dev/file/1793205469263_草神改背景2.webp"
+    },
+    {
+      "file": "2026-10-20-26-10-20-生贺.md",
+      "src": "https://cloudflare-imgbed-bnw.pages.dev/file/1793205308522_生日改背景2.webp"
+    },
+    {
+      "file": "2026-10-06-26-10-6.md",
+      "src": "https://cloudflare-imgbed-bnw.pages.dev/file/1791296623006_安可大头贴贴.webp"
+    },
+    {
+      "file": "2026-09-18-桃金娘.md",
+      "src": "https://cloudflare-imgbed-bnw.pages.dev/file/1789703051377_26.5.29桃金娘.png"
+    }
+  ]
 }
