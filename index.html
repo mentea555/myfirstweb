@@ -587,7 +587,7 @@
 
     /* ============ 首页轮播图（卡牌堆叠式） ============
        结构：标题行（左标题 + 右按钮）→ 卡牌视口 → 圆点。
-       中间是当前这一张（竖屏卡片），左右各 2 张往两边排开 → 同时可见 5 张；
+       中间是当前这一张（竖屏卡片），左右各 1 张往两边排开 → 同时可见 3 张；
        离当前越远的越小、越暗（由 JS 按距离写 --dx / --rot / --s / --veil）。
        卡片高度上限由 --carousel-height 驱动（可视化编辑器里可调），
        实际尺寸由 layoutCarousel() 按可用宽度算。
@@ -643,7 +643,7 @@
 
     /* 视口高度 = 卡片高度（由 layoutCarousel() 按可用宽度算好，写进 --carousel-card-h）。
        「轮播图高度」滑杆（--carousel-height）是**上限**：
-       窄屏塞不下 5 张竖卡时会自动变矮。 */
+       窄屏塞不下 3 张竖卡时会自动变矮。 */
     .carousel-viewport {
       position: relative;
       width: 100%;
@@ -662,8 +662,8 @@
     /* ---------- 卡牌堆叠 ----------
        每张卡都绝对定位在正中，靠 --dx / --rot / --s / --veil 摆位
        （applyCarouselLayout() 按「离当前这张有多远」写进去）。
-       离得越远：位移越大、缩得越小、颜色越暗；2 张之外整卡隐掉。
-       可见 5 张 = 当前这张 + 左右各 2 张。
+       离得越远：位移越大、缩得越小、颜色越暗；1 张之外整卡隐掉。
+       可见 3 张 = 当前这张 + 左右各 1 张。
        ⚠️ 显隐用 visibility（is-far），不用 opacity —— 半透明的中间态会漏出后面的东西。
           整卡 opacity 恒为 1；「越远越暗」由卡内薄纱 --veil 负责。 */
     /* 拖拽时**只有手指按着的那一张**跟着走，其余卡片原地不动 —— 不再整条轨道平移。
@@ -695,7 +695,7 @@
       visibility: visible;
       /* --dx  = 这张卡在堆叠里的站位（applyCarouselLayout() 写）
          --drag = 手指正拖着它的临时位移（只有被拿起的那一张有值，其它卡恒为 0） */
-      transform: translate(-50%, -50%) translateX(calc(var(--dx, 0px) + var(--drag, 0px))) rotateY(var(--rot, 0deg)) scale(var(--s, 1));
+      transform: translate(-50%, -50%) translateX(calc(var(--dx, 0px) + var(--drag, 0px))) rotate(var(--rot, 0deg)) scale(var(--s, 1));
       transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1),
                   box-shadow 0.4s ease, visibility 0s;
       will-change: transform;
@@ -1019,6 +1019,8 @@
       header { margin-bottom: 26px; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/studio.css">
+  <script src="/assets/reel.js"></script>
 </head>
 <body>
 
@@ -1027,8 +1029,9 @@
 
     <header class="block" data-block="header">
       <a class="brand" href="/">
-        <h1 id="siteTitle">Mentea's Web</h1>
-        <p id="siteSubtitle">数字画作、笔记与灵感存档</p>
+        <img class="portrait" src="/assets/images/1000013097.gif" alt="" width="46" height="46">
+        <h1 id="siteTitle">Mentea Website</h1>
+        <p id="siteSubtitle">个人博客小站</p>
       </a>
       <button class="nav-toggle" id="navToggle" type="button"
               aria-label="展开导航菜单" aria-expanded="false" aria-controls="navMenu">
@@ -1042,8 +1045,8 @@
         </svg>
       </button>
       <nav class="nav" id="navMenu">
-        <span id="navLinks"></span>
-        <a id="adminBtn" href="/admin/" class="admin-btn">管理后台 →</a>
+        <span id="navLinks"><a href="/">首页</a><a href="/#feed">动态</a><a href="/gallery/">画廊</a><a href="/about/">关于我</a></span>
+        <a hidden id="adminBtn" href="/admin/" class="admin-btn">管理后台 →</a>
       </nav>
     </header>
 
@@ -1051,9 +1054,17 @@
       <span class="hero-badge" id="heroBadge" hidden></span>
       <h2 id="heroTitle"></h2>
       <p id="heroSubtitle"></p>
+      <div class="intro-actions">
+        <a href="/gallery/">浏览画廊 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="/#feed">最近动态</a>
+      </div>
+      <svg class="flourish" viewBox="0 0 136 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
+        <path d="M3 31Q44 9 102 21Q110 23 98 25Q50 30 27 43Q46 35 86 34"/>
+        <path fill="currentColor" stroke="none" d="M119 2Q119 16 133 17Q120 18 119 33Q117 19 104 17Q117 15 119 2"/>
+      </svg>
     </section>
 
-    <!-- 首页轮播图：图片来自「勾了加入首页轮播的笔记」。
+    <!-- 首页轮播图：按后台逐张选择的顺序显示。
          位置/显隐/高度由可视化编辑器（content/layout.json）控制；
          标题、按钮文字、播放速度在后台「首页轮播图」里改。
          没有可轮播的图时整块自动隐藏（编辑器画布里会显示提示占位）。 -->
@@ -1084,7 +1095,9 @@
         </button>
       </div>
 
-      <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="切换到第几张" hidden></div>
+      <div class="playback">
+      <button type="button" id="playToggle" aria-label="暂停轮播" hidden>Ⅱ</button>
+      <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="切换到第几张" hidden></div></div>
     </section>
 
     <div class="toolbar block" id="toolbar" data-block="toolbar" hidden></div>
@@ -1169,7 +1182,7 @@
       background_color: '',
       font_family: 'jakarta',
       page_width: 1020,
-      show_admin_button: true,
+      show_admin_button: false,
       admin_button_text: '管理后台 →',
       nav_links: [],
       posts_dir: 'content/notes',
@@ -1631,7 +1644,7 @@
        localStorage，下次打开先拿它上屏，同时安静地去拉最新，
        有变化再替换。老访客因此不必等任何请求。
        ========================================================== */
-    const CACHE_KEY = 'mentea_cache_v1';
+    const CACHE_KEY = 'mentea_cache_v2';
     const CACHE_TTL = 1000 * 60 * 60 * 24 * 7;   // 超过一周的缓存只做参考，仍会用但优先展示新数据
 
     function readCache() {
@@ -2090,46 +2103,7 @@
     }
 
     /* ---------------- Frontmatter 解析 ---------------- */
-    function unquote(v) {
-      const s = String(v).trim();
-      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
-        return s.slice(1, -1);
-      }
-      return s;
-    }
-
-    function parseFrontmatter(raw) {
-      const text = raw.replace(/^\uFEFF/, '');
-      const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
-      if (!m) return { data: {}, body: text };
-
-      const data = {};
-      let currentKey = null;
-
-      for (const line of m[1].split(/\r?\n/)) {
-        // YAML 列表项：  - 项目
-        const listItem = line.match(/^\s+-\s+(.*)$/);
-        if (listItem && currentKey) {
-          if (!Array.isArray(data[currentKey])) data[currentKey] = [];
-          data[currentKey].push(unquote(listItem[1]));
-          continue;
-        }
-        const kv = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
-        if (!kv) continue;
-
-        currentKey = kv[1];
-        const val = kv[2].trim();
-
-        if (val === '') {
-          data[currentKey] = '';
-        } else if (/^\[.*\]$/.test(val)) {
-          data[currentKey] = val.slice(1, -1).split(',').map((s) => unquote(s)).filter(Boolean);
-        } else {
-          data[currentKey] = unquote(val);
-        }
-      }
-      return { data, body: text.slice(m[0].length) };
-    }
+    const { parseFrontmatter } = MenteaReel;
 
     /* ---------------- 应用后台设置 ---------------- */
     function ensureStyleTag(id) {
@@ -2756,7 +2730,7 @@
           featured: data.featured === true || data.featured === 'true',
           // 「只发画廊」：勾了就不进首页的「全部」流（但点具体标签时能看到）
           galleryOnly: data.gallery_only === true || data.gallery_only === 'true',
-          // 「加入首页轮播图」：勾了它的图才会进首页轮播区
+          // 仅用于读取旧版配置。
           carousel: data.carousel === true || data.carousel === 'true',
           body: body.trim(),
           filename: file.name
@@ -2886,12 +2860,17 @@
       }
 
       toolbar.hidden = false;
-      toolbar.innerHTML = '';
+      toolbar.innerHTML = '<h2 class="updates-heading">最近动态</h2>';
       ['全部'].concat(tags).forEach((tag) => {
         const btn = document.createElement('button');
         btn.className = 'chip' + (tag === activeTag ? ' active' : '');
-        btn.textContent = tag === '全部' ? '全部' : '#' + tag;
-        btn.onclick = () => onChange(tag);
+        btn.textContent = tag === '全部' ? '首页动态' : tag;
+        btn.setAttribute('aria-pressed', String(tag === activeTag));
+        btn.onclick = () => {
+          const keyboard = btn.matches(':focus-visible');
+          onChange(tag);
+          if (keyboard) toolbar.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+        };
         toolbar.appendChild(btn);
       });
 
@@ -2949,34 +2928,32 @@
        位置/显隐/间距/对齐/高度都归可视化编辑器管；
        标题、按钮文字、播放速度在后台「首页轮播图」里改。
        ========================================================== */
-    const CAROUSEL_HARD_MAX = 20;         // 兜底上限，防止配置写出天文数字
     const CAROUSEL_MIN_INTERVAL = 1.5;    // 自动播放最小间隔（秒），再快会晕
 
     /* 卡牌堆叠的参数 */
-    const CAROUSEL_VISIBLE = 5;                       // 同时可见 5 张
-    const CAROUSEL_HALF = Math.floor(CAROUSEL_VISIBLE / 2);   // 左右各 2 张（=可见的边界）
+    const CAROUSEL_VISIBLE = 3;                       // 同时可见 3 张
+    const CAROUSEL_HALF = Math.floor(CAROUSEL_VISIBLE / 2);   // 左右各 1 张（=可见的边界）
     const CAROUSEL_CARD_RATIO = 0.75;                 // 竖屏卡片：宽 = 高 × 0.75（即 3:4）
     const CAROUSEL_STEP_RATIO = 0.62;                 // 相邻两张的间距 = 卡宽 × 0.62（余下 38% 互相叠着）
-    /* 窄屏（手机）另有一套参数 —— 主人反馈「5 张显示的太窄了，成条之后很难看」：
-       手机上若按「刚好塞下 5 张」算，间距只剩 30px 出头，每张就露一条缝。
+    /* 窄屏（手机）另有一套参数 —— 主人反馈「3 张显示的太窄了，成条之后很难看」：
+       手机上若按「刚好塞下 3 张」算，间距只剩 30px 出头，每张就露一条缝。
        所以窄屏反而把卡片收窄一点、间距铺开（宁可让两端那两张被边框裁掉一部分），
        每张能露出小半张，才看得出是「一叠牌」。 */
     const CAROUSEL_NARROW_W = 640;                    // 视口窄于这个宽度算窄屏
     const CAROUSEL_NARROW_CARD = 0.56;                // 窄屏卡宽 = 可用宽 × 0.56
     const CAROUSEL_NARROW_STEP = 0.5;                 // 窄屏间距下限 = 卡宽 × 0.5
     // 按「离当前这张有多远」取值：越远越小、越暗（第 3 张之外整张隐掉）
-    const CAROUSEL_SCALE = [1, 0.88, 0.78, 0.7];
+    const CAROUSEL_SCALE = [1, 0.84, 0.72, 0.7];
     /* ⚠️ 「远处的卡更暗」用的是**卡内深色薄纱**（--veil），不是整卡 opacity ——
        整卡半透明的中间态会透出后面那张卡、连它模糊底图的矩形边一起露出来（主人反馈过）。
        卡片本身永远不透明，只盖一层纱；到 ±2 就封顶，更远的整张隐掉（visibility）。 */
-    const CAROUSEL_VEIL = [0, 0.30, 0.56];
-    const CAROUSEL_ROT_DEG = 7;                       // 两侧卡片的倾斜角（度/每档）
+    const CAROUSEL_VEIL = [0, 0.22, 0.50];
+    const CAROUSEL_ROT_DEG = 8;                       // 两侧卡片的倾斜角（度/每档）
 
     const carouselState = {
       slides: [],
       index: 0,
       timer: null,
-      preloadTimer: null,
       paused: false,
       signature: '',    // 内容指纹：没变就不重建 DOM，免得把看到一半的轮播打回第一张
       bound: false,
@@ -2991,28 +2968,6 @@
     function reducedMotion() {
       try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
       catch (e) { return false; }
-    }
-
-    /**
-     * 从一篇笔记里收集图片地址：封面优先，然后是正文里的 Markdown 图片。
-     * 去重，并丢掉 javascript:/data: 这类可疑协议。
-     */
-    function collectPostImages(post) {
-      const out = [];
-      const push = (u) => {
-        const s = String(u == null ? '' : u).trim();
-        if (!s) return;
-        if (/^(javascript|data|vbscript):/i.test(s)) return;
-        if (out.indexOf(s) !== -1) return;
-        out.push(s);
-      };
-      push(post.cover);
-      // ![说明](地址) 或 ![说明](<地址>)
-      const re = /!\[[^\]]*\]\(\s*(<[^>\s]+>|[^)\s]+)/g;
-      const body = String(post.body || '');
-      let m;
-      while ((m = re.exec(body))) push(String(m[1]).replace(/^<|>$/g, ''));
-      return out;
     }
 
     /**
@@ -3034,18 +2989,7 @@
       return y === d.getFullYear() && mo === d.getMonth() + 1 && da === d.getDate();
     }
 
-    /** 把笔记列表摊平成「张」列表 */
-    function buildCarouselSlides(posts, cfg) {
-      const limit = Math.max(1, Math.min(CAROUSEL_HARD_MAX, num(cfg && cfg.slide_limit, 8) || 8));
-      const slides = [];
-      (posts || []).forEach((p) => {
-        if (!p || !p.carousel) return;
-        collectPostImages(p).forEach((src) => {
-          slides.push({ src: src, title: p.title || '', date: p.date || '' });
-        });
-      });
-      return slides.slice(0, limit);
-    }
+    const buildCarouselSlides = MenteaReel.resolve;
 
     function showCarouselSlide(i, userAction) {
       const n = carouselState.slides.length;
@@ -3068,7 +3012,7 @@
     /**
      * 第 k 张卡离「当前这张」有多远（0 = 正中间，±1 = 左右各一张，可以越过一圈）。
      * 为什么要绕圈算：首尾要相接 —— 第 1 张的左边那张就是最后一张，
-     * 这样任何时刻「可见的 5 张」永远填得满，两侧不会出现空位。
+     * 这样任何时刻「可见的 3 张」永远填得满，两侧不会出现空位。
      */
     function carouselOffset(k) {
       const n = carouselState.slides.length;
@@ -3081,9 +3025,9 @@
     /**
      * 按可用宽度算一次卡片尺寸与间距（宽度没变就不重算）。
      * · 竖屏卡片：宽 = 高 × 0.75（3:4），「轮播图高度」滑杆是**上限**；
-     * · 相邻间距：宽屏取「卡宽的 62%」与「刚好塞得下 5 张」的较小值；
+     * · 相邻间距：宽屏取「卡宽的 62%」与「刚好塞得下 3 张」的较小值；
      *   窄屏反过来 —— 宁可让两端那两张被边框裁掉一部分，也要把间距铺开
-     *   （主人反馈：手机上按「刚好塞下」算只有 30px 出头，5 张挤成一条细缝）。
+     *   （主人反馈：手机上按「刚好塞下」算只有 30px 出头，3 张挤成一条细缝）。
      * · farDx：第 3 张之外的「站位」。故意放到「半个视口宽 + 一个卡宽」——
      *   整张都在边框外，它被 visibility 隐掉的那一下发生在画面外，看不出「突然消失」。
      */
@@ -3103,7 +3047,7 @@
         maxH * CAROUSEL_CARD_RATIO
       ));
       const cardH = Math.round(cardW / CAROUSEL_CARD_RATIO);
-      const fit = Math.max(0, (w - cardW) / (2 * CAROUSEL_HALF + 0.2));   // 刚好塞得下 5 张的间距
+      const fit = Math.max(0, (w - cardW) / (2 * CAROUSEL_HALF + 0.2));   // 刚好塞得下 3 张的间距
       carouselState.step = Math.round(narrow
         ? Math.min(cardW * CAROUSEL_STEP_RATIO, Math.max(cardW * CAROUSEL_NARROW_STEP, fit))
         : Math.min(cardW * CAROUSEL_STEP_RATIO, fit));
@@ -3121,7 +3065,8 @@
       Array.prototype.forEach.call(track.children, (fig, k) => {
         const d = carouselOffset(k);
         const ad = Math.abs(d);
-        const far = ad > CAROUSEL_HALF;                  // 第 3 张之外：整张隐掉、不可点、Tab 不到
+        const far = ad > CAROUSEL_HALF;
+        if (!far) loadVisibleSlide(fig);
         const lv = Math.min(ad, CAROUSEL_SCALE.length - 1);
         /* ⚠️ 薄纱档位在 ±2 就封顶（不再随距离加深）：
            反正 ±3 之外整张都是隐的，让它的纱保持不变，
@@ -3130,7 +3075,7 @@
         /* ★ 出场的卡站得比 3×step 更远（farDx）：整张在边框外，
            等它滑出去之后再隐掉，画面上就看不到「凭空少了一张」。 */
         fig.style.setProperty('--dx', Math.round(far ? (d < 0 ? -carouselState.farDx : carouselState.farDx) : d * step) + 'px');
-        fig.style.setProperty('--rot', (far ? 0 : -d * CAROUSEL_ROT_DEG) + 'deg');
+        fig.style.setProperty('--rot', (far ? 0 : d * CAROUSEL_ROT_DEG) + 'deg');
         fig.style.setProperty('--s', CAROUSEL_SCALE[lv]);
         fig.style.setProperty('--veil', CAROUSEL_VEIL[vl]);
         fig.style.zIndex = String(100 - ad);             // 中间的压在最上面
@@ -3156,21 +3101,23 @@
       if (reducedMotion()) return;                   // 系统设了「减少动态效果」就尊重它
       const sec = Math.max(CAROUSEL_MIN_INTERVAL, num(cfg.interval, 5) || 5);
       carouselState.timer = setInterval(() => {
-        if (carouselState.paused) return;
+        if (carouselState.paused || carouselState.hold || $('carouselTrack').contains(document.activeElement)) return;
         if (carouselState.dragging) return;          // 手正按着，别抢
         if (document.hidden) return;                 // 切到别的标签页时先停
         showCarouselSlide(carouselState.index + 1);
       }, sec * 1000);
     }
 
-    /**
-     * 轮播图的显示地址：走图片代理现场缩放成 webp。
-     * 主人的原图是 1600px 左右的 PNG（每张几百 KB），8 张一起在首屏加载太重；
-     * 这里压到 1280px webp（约 1/5 大小），放大看大图时再用原图。
-     */
-    const CAROUSEL_THUMB_W = 1280;
-    function carouselThumbUrl(url) {
-      return thumbImageUrl(url, CAROUSEL_THUMB_W, 82);
+    // Don't assign a URL (including the blurred backdrop) to off-stage slides.
+    function loadVisibleSlide(fig) {
+      const img = fig.querySelector('img');
+      if (!img || img.hasAttribute('src')) return;
+      const w = parseFloat($('carouselViewport').style.getPropertyValue('--carousel-card-w')) || 330;
+      const target = w * Math.min(window.devicePixelRatio || 1, 3);
+      const width = [480, 640, 800, 960].find(n => n >= target) || 960;
+      const thumb = thumbImageUrl(img.dataset.full, width, 82);
+      img.src = thumb;
+      fig.style.backgroundImage = 'url(' + JSON.stringify(thumb) + ')';
     }
 
     /**
@@ -3219,18 +3166,10 @@
 
         const img = document.createElement('img');
         img.className = 'carousel-img';
-        // ⚠️ 堆叠布局下「首屏看得到」的不止开头几张：当前张在正中时，
-        //    最后 2 张会从左侧露出来（首尾相接）。所以要一起 eager，
-        //    否则刚进页面左边那两张是空的。
-        const firstView = k < Math.ceil(CAROUSEL_VISIBLE / 2) || k >= slides.length - CAROUSEL_HALF;
-        img.loading = firstView ? 'eager' : 'lazy';
+        img.loading = 'eager';
         if (k === 0) img.setAttribute('fetchpriority', 'high');
         img.alt = s.title || '';
         img.dataset.full = s.src;                  // 看大图用原图
-        const thumb = carouselThumbUrl(s.src);     // 显示用缩放后的 webp
-        img.src = thumb;
-        // 同一张图交给 ::before 当模糊底（CSS 里 background-image: inherit）
-        fig.style.backgroundImage = 'url("' + String(thumb).replace(/["\\\r\n]/g, '') + '")';
         fig.appendChild(img);
 
         if (c.show_caption !== false && (s.title || s.date)) {
@@ -3253,15 +3192,6 @@
         track.appendChild(fig);
       });
       guardImages(track, guardCarouselImage);
-
-      // 首屏先不跟图片抢带宽；等页面闲下来再把剩下的图预热好，
-      // 这样往两边翻时不会先白一下。
-      clearTimeout(carouselState.preloadTimer);
-      carouselState.preloadTimer = setTimeout(function preloadRest() {
-        if (!carouselState.slides.length) return;
-        const lazy = track.querySelectorAll('img[loading="lazy"]');
-        Array.prototype.forEach.call(lazy, (im) => { im.loading = 'eager'; });
-      }, 1500);
 
       const dots = $('carouselDots');
       dots.innerHTML = '';
@@ -3317,8 +3247,7 @@
         if (IS_DESIGNER) {
           // 画布里必须留一块看得见、点得到的位置，否则主人根本没法拖它
           empty.hidden = false;
-          empty.innerHTML = '轮播图会显示你勾选了「加入首页轮播图」的笔记里的图片。<br>' +
-                            '现在还没有 —— 去后台给带图的笔记勾上，它就会出现。';
+          empty.textContent = '在后台打开「首页轮播」，从图片库选择作品并发布。';
           section.hidden = false;
         } else {
           empty.hidden = true;
@@ -3341,6 +3270,7 @@
       }
 
       const single = slides.length < 2;
+      $('playToggle').hidden = single || reducedMotion() || c.autoplay === false;
       $('carouselDots').hidden = single;
       $('carouselPrev').hidden = single;
       $('carouselNext').hidden = single;
@@ -3359,6 +3289,12 @@
       const viewport = $('carouselViewport');
       if (!section || !viewport) return;
       carouselState.bound = true;
+      $('playToggle').onclick = function () {
+        carouselState.hold = !carouselState.hold;
+        this.textContent = carouselState.hold ? '▶' : 'Ⅱ';
+        this.setAttribute('aria-label', carouselState.hold ? '继续轮播' : '暂停轮播');
+        if (!carouselState.hold) startCarouselAutoplay();
+      };
 
       $('carouselPrev').addEventListener('click', (e) => {
         e.preventDefault();
@@ -3687,13 +3623,15 @@
         applyTokens(cl.tokens, cs);
 
         const cachedPosts = normalizeCachedPosts(cache.posts);
-        renderCarousel(cachedPosts, ccfg);      // 老访客：轮播也用缓存先顶上
+        renderCarousel(cachedPosts, ccfg);
+        const limit = parseInt(cs.posts_limit, 10);
+        const visible = limit > 0 && cachedPosts ? cachedPosts.slice(0, limit) : cachedPosts;      // 老访客：轮播也用缓存先顶上
         if (cachedPosts && cachedPosts.length) {
           let activeTag = '全部';
           const renderCached = () => {
-            renderPosts(cachedPosts, cs, activeTag);
+            renderPosts(visible, cs, activeTag);
             feed.classList.add('from-cache');
-            renderTagBar(cachedPosts, cs, activeTag, (tag) => { activeTag = tag; renderCached(); });
+            renderTagBar(visible, cs, activeTag, (tag) => { activeTag = tag; renderCached(); });
           };
           renderCached();
           showedCache = true;
@@ -3733,13 +3671,13 @@
         try {
           posts = await fetchPosts(settings.posts_dir || 'content/notes');
           const limit = parseInt(settings.posts_limit, 10) || 0;
-          if (limit > 0) posts = posts.slice(0, limit);
+          const feedPosts = limit > 0 ? posts.slice(0, limit) : posts;
 
           let activeTag = '全部';
           const render = () => {
-            renderPosts(posts, settings, activeTag);
+            renderPosts(feedPosts, settings, activeTag);
             feed.classList.remove('from-cache');
-            renderTagBar(posts, settings, activeTag, (tag) => { activeTag = tag; render(); });
+            renderTagBar(feedPosts, settings, activeTag, (tag) => { activeTag = tag; render(); });
             if (IS_DESIGNER) postToParent({ type: 'designer:rendered' });
           };
           render();
