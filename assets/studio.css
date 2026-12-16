@@ -1,0 +1,88 @@
+/* Shared palette and editorial layout. Block order and spacing still come from the layout editor. */
+html[data-theme="dark"] {
+  --bg:#10101a; --card-bg:rgba(29,29,44,.86); --card-border:#ffffff17;
+  --text:#e7e5f4; --text-dim:#afaec5; --body-text:#d7d6e5;
+  --glow-1:#765bc31c; --glow-2:#af739517;
+}
+body { overflow-wrap:anywhere; }
+a,button { -webkit-tap-highlight-color:transparent }
+:focus-visible { outline: 2px solid var(--accent); outline-offset:4px }
+.container#blocks { padding-top:24px }
+#blocks>header { z-index:20; padding-bottom:20px; }
+.brand { display:grid; align-items:center; grid-template-columns:auto 1fr; gap:2px 13px }
+.brand .portrait { grid-row:1/3; border-radius:50%; object-fit:cover; background:var(--chip-bg); border:1px solid var(--card-border) }
+.brand h1 { font-size:1.16rem; letter-spacing:-.035em }
+.brand p { margin:0; font-size:.76rem; letter-spacing:.06em }
+#navLinks a { background:none; border-color:transparent; color:var(--text-dim); font-size:.92rem; font-weight:500; box-shadow:none; backdrop-filter:none }
+#navLinks a:hover,#navLinks a[href="/"] { background:var(--accent-soft); color:var(--accent-ink,var(--text-strong)) }
+#navLinks { gap:5px }
+.hero { position:relative; padding:30px 0 30px 3% }
+.hero-badge { border:0; background:none; padding:0; margin-bottom:16px; letter-spacing:.16em; font-size:.86rem }
+.hero-badge:before { content:""; display:inline-block; vertical-align:middle; width:24px; height:2px; background:currentColor; margin-right:10px }
+.hero h2 { letter-spacing:-.04em; margin-bottom:14px }
+.hero p { font-size:1.06rem }
+.flourish { position:absolute; width:100px; left: 54%; top:0; color:var(--accent); transform:rotate(-9deg); pointer-events:none }
+.intro-actions { display:flex; gap:14px; flex-wrap:wrap; margin-top:30px; justify-content:inherit }
+.intro-actions a { display:inline-flex; gap:12px; align-items:center; text-decoration:none; font-size:14px; font-weight:600; padding:13px 22px; border-radius:30px; border:1px solid var(--card-border); color:var(--text); transition:transform .2s }
+.intro-actions a:first-child { background:var(--accent); color:var(--accent-on,#151121); border-color:transparent }
+.intro-actions a:hover { transform:translateY(-2px) }
+@media(min-width:860px) {
+  #blocks { display:grid; grid-template-columns:minmax(0,42fr) minmax(0,58fr) }
+  #blocks>.block { grid-column:1/-1; min-width:0 }
+  #blocks>.hero:not([hidden],[data-layout-hidden]):has(+.carousel:not([hidden],[data-layout-hidden])) { grid-column:1; align-self:center }
+  #blocks>.hero:not([hidden],[data-layout-hidden])+.carousel:not([hidden],[data-layout-hidden]) { grid-column:2; width:100% }
+  .hero h2 { font-size:min(var(--hero-title-size),4.7vw) }
+}
+#carousel { gap:9px; position:relative; isolation:isolate }
+#carousel:before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(ellipse closest-side,var(--accent-soft),transparent) }
+.carousel-viewport { border:0; background:none; height:calc(var(--carousel-card-h,320px) + 32px) }
+.carousel-slide { border:1px solid #ffffff38; border-radius:var(--radius); box-shadow:0 6px 16px #0003 }
+.carousel-slide.is-current { box-shadow:0 8px 18px #0004 }
+.carousel-slide:not(.is-current) .carousel-cap { opacity:0 }
+.carousel-cap { transition:opacity .2s; padding:32px 16px 14px }
+.carousel-head { align-items:center; padding:0 10px }
+.carousel-title { font-size:.98rem; font-weight:600; letter-spacing:.06em }
+.carousel-more { border:none; background:none; color:var(--text-dim); padding:6px 10px }
+.carousel-nav { display:grid; place-items:center; opacity:1; border:1px solid #ffffff42; background:#10101abf; width:38px; height:38px }
+.carousel-nav.prev { left:4px }
+.carousel-nav.next { right:4px }
+.playback { display:flex; gap:13px; justify-content:center; align-items:center }
+#playToggle { background:none; font-size:13px; width:28px; height:28px; color:var(--text-dim); border:1px solid var(--card-border); border-radius:50%; cursor:pointer; font-weight:bold }
+.carousel-dot { position:relative }
+.carousel-dot:after { content:""; position:absolute; inset:-8px -3px }
+#toolbar { padding-top:29px; border-top:1px solid var(--card-border); row-gap:12px }
+.updates-heading { margin-right:auto; font-size:1.36rem; font-weight:700; color:var(--text-strong) }
+#toolbar .chip { padding:8px 14px; font-size:.84rem; border:0; background:transparent }
+#toolbar .chip.active { color:var(--accent-ink,var(--text-strong)); background:var(--accent-soft) }
+#toolbar .chip:hover { background:var(--chip-bg) }
+.post-card { box-shadow:none; min-width:0; }
+.post-card:hover { border-color:var(--accent-edge) }
+.post-card .post-tag { color:var(--accent-ink,var(--text)); background:var(--accent-soft) }
+.post-card:not(.is-zoomed) .post-cover { max-height:430px; object-fit:contain; background:var(--chip-bg) }
+@media(max-width:859px) {
+  .hero { padding:18px 0 4px; text-align:center!important }
+  .hero p { margin-inline:auto }
+  .flourish { left:calc(50% + 92px); width:74px }
+  .intro-actions { display:none }
+  .updates-heading { width:100% }
+}
+@media(max-width:720px) {
+  #blocks.container { padding:16px 16px 46px }
+  #blocks>header { margin-bottom:20px!important; padding-bottom:15px }
+  .brand .portrait { width:40px; height:40px }
+  .brand h1 { font-size:1.05rem }
+  .nav { background:var(--bg) }
+  .hero h2 { font-size:min(9.2vw,var(--hero-title-size)); margin-bottom:7px }
+  .hero p { font-size:.92rem }
+  .hero-badge { font-size:.76rem; margin-bottom:10px }
+  .hero { padding-top:6px; margin-bottom:24px!important }
+  .flourish { width:46px; left:78%; top:-8px }
+  .carousel-head { padding:0 }
+  #carousel { gap:2px; margin-bottom:22px!important }
+  .carousel-nav { width:33px; height:33px }
+  #toolbar { padding-top:20px; gap:8px 3px; margin-bottom:16px!important }
+  #toolbar .chip { padding:8px 10px }
+  .updates-heading { font-size:1.15rem }
+  .post-card { padding:18px }
+}
+@media(prefers-reduced-motion:reduce){.intro-actions a,.post-card { transition:none }}
