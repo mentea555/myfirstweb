@@ -16,7 +16,7 @@
     "textColor": "",
     "dimColor": "",
     "linkColor": "",
-    "badgeColor": ""
+    "badgeColor": "#19181b"
   },
   "blocks": [
     {
@@ -39,7 +39,7 @@
       "align": "left",
       "gap": 34,
       "bg": "",
-      "titleSize": 52
+      "titleSize": 54
     },
     {
       "id": "carousel",
