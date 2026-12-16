@@ -6,7 +6,7 @@
   "float_home_enabled": true,
   "body_color": "",
   "heading_color": "",
-  "badge_color": "",
+  "badge_color": "#19181b",
   "admin_button_text": "管理后台 →",
   "dim_color": "",
   "float_link_url": "/about/",
