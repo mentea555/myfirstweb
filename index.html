@@ -1641,7 +1641,7 @@
        localStorage，下次打开先拿它上屏，同时安静地去拉最新，
        有变化再替换。老访客因此不必等任何请求。
        ========================================================== */
-    const CACHE_KEY = 'mentea_cache_v2';
+    const CACHE_KEY = 'mentea_cache_v3';
     const CACHE_TTL = 1000 * 60 * 60 * 24 * 7;   // 超过一周的缓存只做参考，仍会用但优先展示新数据
 
     function readCache() {

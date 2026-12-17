@@ -252,7 +252,7 @@
         className: 'tgw-input',
         type: 'text',
         value: draft,
-        placeholder: list.length ? '继续加…（回车确认）' : '打字后按回车就新增，比如：插画',
+        placeholder: list.length ? '继续加…（回车确认）' : (this.props.field.get('name') === 'gallery_tags' ? '输入画面主题、角色或风格，回车添加' : '输入普通标签，回车添加'),
         autoComplete: 'off',
         spellCheck: false,
         onChange: this.handleInput,

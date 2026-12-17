@@ -53,7 +53,7 @@
       const post = {filename, title: data.title || filename, date:data.date, cover, body};
       reel.photos(post).forEach((photo, i) => {
         items.push({...photo, kind: photo.src === cover ? '封面' : '正文 ' + (i + (cover ? 0 : 1)),
-          search:[photo.title, filename, data.tags, data.date, data.description].join(' ').toLowerCase()});
+          search:[photo.title, filename, data.tags, data.gallery_tags, data.date, data.description].join(' ').toLowerCase()});
       });
     }
     return items.sort((a,b) => (Date.parse(b.date)||0) - (Date.parse(a.date)||0));

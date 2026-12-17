@@ -1326,6 +1326,7 @@
           cover: data.thumbnail || data.cover || data.image || '',
           description: data.description || data.summary || '',
           tags: Array.isArray(data.tags) ? data.tags : (data.tags ? [data.tags] : []),
+          galleryTags: Array.isArray(data.gallery_tags) ? data.gallery_tags : (data.gallery_tags ? [data.gallery_tags] : []),
           featured: data.featured === true || data.featured === 'true',
           body: body.trim(),
           filename: file.name
@@ -1431,10 +1432,7 @@
     /* ============================================================
        渲染：瀑布流
        ----------------------------------------------------------
-       ⚠️ 「只收录带插画标签的笔记」——
-       必须是**显式打了标签**的。只是恰好有封面图、没打标签的，
-       这个页面**不显示**。所以筛选条件是「tags 命中 galleryTag」，
-       不是「有 cover」。
+       普通收录标签兼容旧作品，画廊内的分类只使用 gallery_tags。
        ============================================================ */
     const $ = (id) => document.getElementById(id);
 
@@ -1451,20 +1449,16 @@
 
     function buildItems(posts, galleryTag) {
       const want = String(galleryTag || '').trim();
-      if (!want) return [];
       return posts
-        .filter((p) => {
-          // 标签必须显式命中（大小写不敏感，去掉首尾空格）
-          const tags = (p.tags || []).map((t) => String(t).trim());
-          return tags.some((t) => t.toLowerCase() === want.toLowerCase());
-        })
+        .filter(p => (p.galleryTags || []).some(t => String(t).trim()) ||
+          (want && (p.tags || []).some(t => String(t).trim().toLowerCase() === want.toLowerCase())))
         .map((p) => {
           const cover = normalizeImageUrl(p.cover);
           return {
             title: p.title || '无标题',
             date: p.date || '',
             cover: cover,
-            tags: (p.tags || []).map((t) => String(t).trim()).filter(Boolean),
+            tags: [...new Set((p.galleryTags || []).map(t => String(t).trim()).filter(Boolean))],
             body: p.body || '',
             filename: p.filename || ''
           };
@@ -1786,9 +1780,9 @@
       // 只统计本页出现过的标签，不做全站标签
       const counts = new Map();
       allItems.forEach((it) => it.tags.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
-      const tags = Array.from(counts.keys()).filter(tag => counts.get(tag) < allItems.length || tag === activeTag);
+      const tags = Array.from(counts.keys());
 
-      // 标签只有一个（就是画廊标签本身）时没必要显示筛选条
+      // 没有专属标签时隐藏筛选条
       if (!tags.length) { bar.hidden = true; bar.innerHTML = ''; return; }
 
       const mk = (label, active) =>

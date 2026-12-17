@@ -70,14 +70,22 @@ collections:
         widget: "image"
         required: false
         media_library: { allow_multiple: false }
-      - label: "标签"
+      - label: "普通标签 · 首页"
         name: "tags"
         widget: "tags"
         multiple: true
         required: false
         default: []
-        options: ["插画", "随笔", "影评", "练习", "设计", "作品"]
-        hint: "输入后回车添加。画廊收录有封面、带插画标签的内容。"
+        options: ["插画", "随笔", "影评"]
+        hint: "首页的筛选和文章卡片只显示这里的标签。"
+      - label: "插画专属标签 · 仅画廊"
+        name: "gallery_tags"
+        widget: "tags"
+        multiple: true
+        required: false
+        default: []
+        options: ["练习", "设计", "作品", "原创", "同人", "角色", "场景", "速写"]
+        hint: "输入后按回车添加。填一项并上传封面，画廊就会收录。留空时仍可用普通标签「插画」收录。"
       - label: "正文"
         name: "body"
         widget: "richtext"
@@ -85,7 +93,7 @@ collections:
         buttons: ["bold", "italic", "strikethrough", "code", "link", "heading-two", "heading-three", "quote", "bulleted-list", "numbered-list"]
         modes: ["rich_text", "raw"]
         editor_components: ["image", "code-block"]
-      - { label: "只发画廊", name: "gallery_only", widget: "boolean", default: false, required: false, hint: "需要设置封面并包含画廊标签。" }
+      - { label: "只发画廊", name: "gallery_only", widget: "boolean", default: false, required: false, hint: "需有封面，并填写插画专属标签或普通收录标签。" }
       - { label: "存为草稿", name: "draft", widget: "boolean", default: false, required: false }
       - { label: "置顶", name: "featured", widget: "boolean", default: false, required: false }
       - { label: "发布日期", name: "date", widget: "datetime", hint: "默认今天，上传图片后可自动使用文件日期。" }
@@ -432,7 +440,7 @@ collections:
       - name: "gallery"
         label: "画廊页面"
         file: "content/gallery.json"
-        description: "这个页面的网址是 /gallery/。它以瀑布流图片墙的方式展示作品，点开图片会在右侧显示笔记正文。注意：这里只会收录**打了下面这个标签**的笔记 —— 只是恰好有封面图、但没打标签的不会出现。"
+        description: "这个页面的网址是 /gallery/。它以瀑布流图片墙的方式展示作品，点开图片会在右侧显示笔记正文。有封面且填写了插画专属标签或普通收录标签的笔记都会进入画廊。"
         fields:
           - {
               label: "页面标题",
@@ -450,18 +458,18 @@ collections:
               hint: "标题下方的小字，留空则不显示",
             }
           - {
-              label: "★ 收录标签",
+              label: "普通收录标签",
               name: "tag",
               widget: "string",
               default: "插画",
-              hint: "只有打了这个标签的笔记才会出现在画廊里。在「笔记与作品」里给文章加这个标签即可。改这里就能换一个标签（例如改成「作品」）。",
+              hint: "未填写插画专属标签时，也可以通过这个普通标签收录有封面的笔记。",
             }
           - {
               label: "空画廊时的提示文字",
               name: "empty_text",
               widget: "text",
               required: false,
-              hint: "还没有任何笔记打上这个标签时显示的话。可以换行。",
+              hint: "画廊没有作品时显示的话。可以换行。",
             }
 
       # ==================== 首页轮播图 ====================

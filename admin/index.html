@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png" />
-  <link href="/admin/config.yml?v=studio1" type="text/yaml" rel="cms-config-url" />
+  <link href="/admin/config.yml?v=gallerytags2" type="text/yaml" rel="cms-config-url" />
   <link rel="stylesheet" href="/admin/skin.css?v=3" />
   <!-- 提前握手：登录后 Decap 全程打 api.github.com，图床上传也早连 -->
   <link rel="preconnect" href="https://api.github.com" crossorigin />
@@ -24,8 +24,8 @@
     （只是下载，不会提前执行；加载顺序仍由下面的 loadPlugins 串行保证。）
   -->
   <link rel="preload" as="script" href="/admin/imgbed-media.js" />
-  <link rel="preload" as="script" href="/admin/tags-widget.js" />
-  <link rel="preload" as="script" href="/admin/studio.js" />
+  <link rel="preload" as="script" href="/admin/tags-widget.js?v=gallerytags2" />
+  <link rel="preload" as="script" href="/admin/studio.js?v=gallerytags2" />
   <link rel="preload" as="script" href="/admin/auto-date.js" />
   <link rel="preload" as="script" href="/admin/color-button.js" />
   <style>
@@ -116,7 +116,7 @@
      * 几毫秒，不可靠。所以设这个标志让它「只挂好 window.CMS、先别启动」。
      *
      * 设了这个标志后，decap-cms 只会挂好 window.CMS 而不启动；等下面把
-     * /admin/imgbed-media.js（图床媒体库）和 /admin/tags-widget.js（标签控件）
+     * /admin/imgbed-media.js（图床媒体库）和 /admin/tags-widget.js?v=gallerytags2（标签控件）
      * 都加载完，再手动 CMS.init()。
      */
     window.CMS_MANUAL_INIT = true;
@@ -156,16 +156,16 @@
          * 必须先把自注册的东西装上，否则 config.yml 里引用了它们的地方
          * 查不到实现，后台会直接配置报错。顺序如下：
          *   ① /admin/imgbed-media.js   —— 图床媒体库（media_library.name = imgbed）
-         *   ② /admin/tags-widget.js    —— 自定义标签控件（widget: tags）
-         *   ③ /admin/studio.js —— 图片选择器与快捷入口
+         *   ② /admin/tags-widget.js?v=gallerytags2    —— 自定义标签控件（widget: tags）
+         *   ③ /admin/studio.js?v=gallerytags2 —— 图片选择器与快捷入口
          *   ④ /admin/auto-date.js      —— 自动日期（不注册任何东西，只监听 DOM 与
          *                                 图床上传事件；放在最后，万一挂了也不影响后台）
          */
         loadPlugins(
           [
             '/admin/imgbed-media.js',
-            '/admin/tags-widget.js',
-            '/admin/studio.js',
+            '/admin/tags-widget.js?v=gallerytags2',
+            '/admin/studio.js?v=gallerytags2',
             '/admin/auto-date.js',
           ],
           start
