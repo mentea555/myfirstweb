@@ -12,59 +12,11 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
   <meta name="description" content="数字画作、笔记与灵感存档">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Serif+SC:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
-  <!-- Markdown 渲染 + HTML 消毒。
-       刻意**不用 <script src> 直接引**，改成下面那段「多源顺序回退」加载：
-       这两个库一旦加载失败，正文就会退化成纯文本（颜色短代码会原样露出来），
-       而 jsDelivr 在部分网络下并不总是可达，所以备了 unpkg / cdnjs 两条后路。 -->
-  <script>
-    (function () {
-      var LIBS = [
-        {
-          name: 'marked',
-          ok: function () { return !!window.marked; },
-          urls: [
-            'https://cdn.jsdelivr.net/npm/marked/marked.min.js',
-            'https://unpkg.com/marked/marked.min.js',
-            'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js'
-          ]
-        },
-        {
-          name: 'DOMPurify',
-          ok: function () { return !!window.DOMPurify; },
-          urls: [
-            'https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js',
-            'https://unpkg.com/dompurify@3/dist/purify.min.js',
-            'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.9/purify.min.js'
-          ]
-        }
-      ];
-
-      // 页面上屏不等它：只是把脚本插进去，谁先回来谁生效。
-      // 正文渲染处的 md2html() 自己会判断库到位没有，不会读到半截状态。
-      LIBS.forEach(function (lib) {
-        if (lib.ok()) return;
-        var i = 0;
-        (function tryNext() {
-          if (lib.ok()) return;
-          if (i >= lib.urls.length) return;              // 全挂了 → md2html 会走降级分支
-          var s = document.createElement('script');
-          s.src = lib.urls[i++];
-          s.onload = function () {
-            // ⚠️ 不能在 onload 里同步判定：UMD 包在 onload 触发的这一刻，
-            //    全局导出**可能还没挂上**（实测会导致误判成"失败"，于是把
-            //    unpkg / cdnjs 几个源全都重复拉一遍，白白浪费流量）。
-            //    让出一个事件循环再检查，判据就准了。
-            setTimeout(function () { if (!lib.ok()) tryNext(); }, 0);
-          };
-          s.onerror = function () { tryNext(); };
-          document.head.appendChild(s);
-        })();
-      });
-    })();
-  </script>
+  <meta name="theme-color" content="#111315">
+  <link rel="preload" as="style" href="/assets/studio.css">
+  <!-- Asynchronous, self-hosted Markdown rendering. Plain text until both libraries are ready. -->
+  <script async src="/assets/vendor/dompurify-3.5.2/purify.min.js"></script>
+  <script async src="/assets/vendor/marked-18.4.2/marked.umd.js"></script>
 
   <style>
     /* ============ 主题变量 ============ */
@@ -1025,7 +977,10 @@
 
     <header class="block" data-block="header">
       <a class="brand" href="/">
-        <img class="portrait" src="/assets/images/1000013097.gif" alt="" width="46" height="46">
+        <svg class="insignia" aria-hidden="true" viewBox="0 0 60 46" fill="currentColor">
+          <path d="M0 42 16 4h10l4 19L48 4h11L43 42H32l8-19-14 14-5-15-9 20Z"/>
+          <path fill="var(--signal)" d="M50 42h9v-9h-5Z"/>
+        </svg>
         <h1 id="siteTitle">Mentea Website</h1>
         <p id="siteSubtitle">个人博客小站</p>
       </a>
@@ -1047,17 +1002,25 @@
     </header>
 
     <section class="hero block" id="hero" data-block="hero" hidden>
-      <span class="hero-badge" id="heroBadge" hidden></span>
-      <h2 id="heroTitle"></h2>
+      <div class="archive-label" aria-hidden="true"><b></b> ILLUSTRATION <i>/</i> JOURNAL</div>
+      <svg class="wordmark" role="img" aria-label="MENTEA" viewBox="0 0 468 112" fill="currentColor">
+        <path d="M1 111V1h31l13 55L59 1h30v110H65V51L52 98H37L24 51v60Z"/>
+        <path id="word-e" d="M99 1h60v21h-34v22h30v21h-30v25h34v21H99Z"/>
+        <path d="M168 111V1h25l23 58V1h24v110h-25l-23-57v57Z"/>
+        <path d="M248 1h68v22h-21v88h-26V23h-21Z"/>
+        <use href="#word-e" x="225"/>
+        <path fill-rule="evenodd" d="M390 111 412 1h34l21 110h-27l-3-19h-18l-3 19Zm32-39h12l-6-42Z"/>
+      </svg>
+      <div class="byline">
+        <span class="hero-badge" id="heroBadge" hidden></span>
+        <h2 id="heroTitle"></h2>
+      </div>
       <p id="heroSubtitle"></p>
       <div class="intro-actions">
         <a href="/gallery/">浏览画廊 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
         <a href="/#feed">最近动态</a>
       </div>
-      <svg class="flourish" viewBox="0 0 136 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2">
-        <path d="M3 31Q44 9 102 21Q110 23 98 25Q50 30 27 43Q46 35 86 34"/>
-        <path fill="currentColor" stroke="none" d="M119 2Q119 16 133 17Q120 18 119 33Q117 19 104 17Q117 15 119 2"/>
-      </svg>
+      <div class="folio" aria-hidden="true"><span></span> MENTEA &nbsp; / &nbsp; <time id="folioYear"></time></div>
     </section>
 
     <!-- 首页轮播图：按后台逐张选择的顺序显示。
@@ -1065,6 +1028,7 @@
          标题、按钮文字、播放速度在后台「首页轮播图」里改。
          没有可轮播的图时整块自动隐藏（编辑器画布里会显示提示占位）。 -->
     <section class="carousel block" id="carousel" data-block="carousel" aria-label="作品轮播" hidden>
+      <div class="scope" aria-hidden="true"><i></i></div>
       <div class="carousel-head">
         <div class="carousel-titles">
           <h3 class="carousel-title" id="carouselTitle" hidden></h3>
@@ -1077,6 +1041,11 @@
 
       <div class="carousel-viewport" id="carouselViewport" hidden>
         <div class="carousel-track" id="carouselTrack"></div>
+      </div>
+      <div class="playback">
+        <span class="frame-index"><b id="frameNumber">01</b> / <span id="frameTotal"></span></span>
+        <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="选择作品" hidden></div>
+        <button type="button" id="playToggle" aria-label="暂停轮播" hidden>Ⅱ</button>
         <button class="carousel-nav prev" id="carouselPrev" type="button" aria-label="上一张">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1091,9 +1060,6 @@
         </button>
       </div>
 
-      <div class="playback">
-      <button type="button" id="playToggle" aria-label="暂停轮播" hidden>Ⅱ</button>
-      <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="切换到第几张" hidden></div></div>
     </section>
 
     <div class="toolbar block" id="toolbar" data-block="toolbar" hidden></div>
@@ -1279,7 +1245,7 @@
     };
 
     const FONTS = {
-      jakarta: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+      jakarta: "'Bahnschrift', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif",
       system: "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif",
       serif: "'Noto Serif SC', Georgia, 'Songti SC', serif",
       mono: "'JetBrains Mono', Consolas, 'Courier New', monospace"
@@ -1549,6 +1515,7 @@
 
     function thumbImageUrl(raw, width, quality) {
       const u = normalizeImageUrl(raw);
+      if (localPreviews[u]) return localPreviews[u];
       if (!proxiableImage(u)) return u;
       if (/^https?:\/\/wsrv\.nl\//i.test(u)) return u;             // 已经是代理地址，别套娃
       const w = width || IMG_THUMB_WIDTH;
@@ -1796,12 +1763,22 @@
       img.hidden = false;
       img.dataset.state = 'loading';
       img.alt = alt || '';
-      img.src = src;
+      img.src = localPreviews[src] || src;
+      // Use the cached preview immediately. A slow full-size server must not blank the viewer.
+      if (localPreviews[src]) {
+        const originalImage = new Image();
+        originalImage.onload = () => {
+          if (img.previewLoader === originalImage) { img.src = src; img.previewLoader = null; }
+        };
+        img.previewLoader = originalImage;
+        originalImage.src = src;
+      } else img.previewLoader = null;
 
-      // 与卡片封面同一套容错：直连失败 → 走代理重试 → 仍失败就说明原因
+      // 非本地预览资源失败后走代理重试。
       let tried = false;
       img.onload = () => { img.dataset.state = 'ok'; };
       img.onerror = () => {
+        if (img.getAttribute('src') === localPreviews[original]) { img.src = original; return; }
         if (!tried && proxiableImage(original)) {
           tried = true;
           img.src = proxiedImageUrl(original);
@@ -1822,7 +1799,9 @@
       if (!lb.classList.contains('show')) return;
       lb.classList.remove('show');
       const img = $('lightboxImg');
+      img.previewLoader = null;
       const done = () => {
+        if (lb.classList.contains('show')) return;
         lb.hidden = true;
         img.removeAttribute('src');
         img.onload = null;
@@ -1996,14 +1975,13 @@
        * 只是不做 markdown 语法解析。颜色依然生效，正文依然是人话。
        * 等 marked 到位后 retryRenderWhenLibsReady() 会自动重渲染成完整效果。
        */
-      if (!window.marked) {
+      if (!window.marked || !window.DOMPurify) {
         degradedCount++;                    // 记一笔，方便库到位后重渲染
         return renderPlainWithColors(md);
       }
 
       let html = marked.parse(text);
       html = restoreTextColors(html, pairs);
-      if (!window.DOMPurify) return html;
 
       setupPurifyHook();
       return DOMPurify.sanitize(html, {
@@ -2476,6 +2454,8 @@
       const root = document.documentElement;
       const tk = Object.assign({}, DEFAULT_LAYOUT.tokens, t || {});
       const isLight = tk.theme === 'light';
+      // Keep shared site settings intact. Only the original homepage defaults use this palette.
+      if (String(tk.accent).toLowerCase() === '#bca9ff') tk.accent = isLight ? '#b94000' : '#ff682b';
 
       root.setAttribute('data-theme', isLight ? 'light' : 'dark');
 
@@ -2866,11 +2846,11 @@
       }
 
       toolbar.hidden = false;
-      toolbar.innerHTML = '<h2 class="updates-heading">最近动态</h2>';
+      toolbar.innerHTML = '<h2 class="updates-heading">最近动态 <span>JOURNAL</span></h2>';
       ['全部'].concat(tags).forEach((tag) => {
         const btn = document.createElement('button');
         btn.className = 'chip' + (tag === activeTag ? ' active' : '');
-        btn.textContent = tag === '全部' ? '首页动态' : tag;
+        btn.textContent = tag === '全部' ? '全部动态' : tag;
         btn.setAttribute('aria-pressed', String(tag === activeTag));
         btn.onclick = () => {
           const keyboard = btn.matches(':focus-visible');
@@ -2939,7 +2919,7 @@
     /* 卡牌堆叠的参数 */
     const CAROUSEL_VISIBLE = 3;                       // 同时可见 3 张
     const CAROUSEL_HALF = Math.floor(CAROUSEL_VISIBLE / 2);   // 左右各 1 张（=可见的边界）
-    const CAROUSEL_CARD_RATIO = 0.75;                 // 竖屏卡片：宽 = 高 × 0.75（即 3:4）
+    const CAROUSEL_CARD_RATIO = 0.7071;                 // 竖屏作品大多为 A 系列纸张比例
     const CAROUSEL_STEP_RATIO = 0.62;                 // 相邻两张的间距 = 卡宽 × 0.62（余下 38% 互相叠着）
     /* 窄屏（手机）另有一套参数 —— 主人反馈「3 张显示的太窄了，成条之后很难看」：
        手机上若按「刚好塞下 3 张」算，间距只剩 30px 出头，每张就露一条缝。
@@ -2953,8 +2933,8 @@
     /* ⚠️ 「远处的卡更暗」用的是**卡内深色薄纱**（--veil），不是整卡 opacity ——
        整卡半透明的中间态会透出后面那张卡、连它模糊底图的矩形边一起露出来（主人反馈过）。
        卡片本身永远不透明，只盖一层纱；到 ±2 就封顶，更远的整张隐掉（visibility）。 */
-    const CAROUSEL_VEIL = [0, 0.22, 0.50];
-    const CAROUSEL_ROT_DEG = 6;                       // 两侧卡片的倾斜角（度/每档）
+    const CAROUSEL_VEIL = [0, 0.36, 0.55];
+    const CAROUSEL_ROT_DEG = 5;                       // 两侧卡片的倾斜角（度/每档）
 
     const carouselState = {
       slides: [],
@@ -2996,11 +2976,14 @@
     }
 
     const buildCarouselSlides = MenteaReel.resolve;
+    $('folioYear').textContent = new Date().getFullYear();
 
     function showCarouselSlide(i, userAction) {
       const n = carouselState.slides.length;
       if (!n) return;
       carouselState.index = ((i % n) + n) % n;
+      $('frameNumber').textContent = String(carouselState.index + 1).padStart(2,'0');
+      $('frameTotal').textContent = String(n).padStart(2,'0');
       applyCarouselLayout();
 
       const dots = $('carouselDots');
@@ -3110,7 +3093,7 @@
       if (reducedMotion()) return;                   // 系统设了「减少动态效果」就尊重它
       const sec = Math.max(CAROUSEL_MIN_INTERVAL, num(cfg.interval, 5) || 5);
       carouselState.timer = setInterval(() => {
-        if (carouselState.paused || carouselState.hold || $('carouselTrack').contains(document.activeElement)) return;
+        if (!$('lightbox').hidden || carouselState.paused || carouselState.hold || $('carouselTrack').contains(document.activeElement)) return;
         if (carouselState.dragging) return;          // 手正按着，别抢
         if (document.hidden) return;                 // 切到别的标签页时先停
         showCarouselSlide(carouselState.index + 1);
@@ -3354,13 +3337,18 @@
         }
         const img = fig.querySelector('img');
         if (!img) return;
-        // 优先用原图（src 是压过的缩图，放大看会糊）
+        // 大图查看器先沿用本站预览，原图就绪后再更新。
         const full = img.dataset.full || img.getAttribute('src');
         if (!full) return;
         openLightbox(full, img.getAttribute('alt') || '');
       });
 
       section.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.carousel-slide')) {
+          e.preventDefault();
+          e.target.click();
+          return;
+        }
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
           showCarouselSlide(carouselState.index - 1, true);
