@@ -606,7 +606,7 @@
       background: var(--chip-bg);
 
       /* 拖拽：横向手势留给自己（纵向仍然交给页面滚动），鼠标是「抓手」 */
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
       cursor: grab;
       user-select: none;
       -webkit-user-select: none;
@@ -806,6 +806,11 @@
     @media (max-width: 560px) {
       .carousel-nav { display: none; }
       .carousel-cap { font-size: 0.74rem; padding: 22px 10px 9px; }
+    }
+    @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+      .carousel-slide { transition: transform .30s cubic-bezier(.2,.75,.25,1); }
+      .carousel-slide.is-far { transition: transform .30s cubic-bezier(.2,.75,.25,1), visibility 0s .29s; }
+      .carousel-frame::after { transition-duration: .25s; }
     }
     @media (prefers-reduced-motion: reduce) {
       /* ⚠️ 关动效时，is-far 的「延迟再隐」必须一并关掉：
@@ -3325,7 +3330,7 @@
         /* 刚拖完那一下松开手指，浏览器还会补一个 click —— 那不是「点卡片」。
            （用时间戳判定，不用布尔量：万一某次拖拽没有补 click，布尔量会一直挂着，
              把后面一次真正的点击也吞掉。） */
-        if (Date.now() - carouselState.dragEndAt < 320) return;
+        if (e.detail && Date.now() - carouselState.dragEndAt < 320) return;
         const fig = e.target.closest('.carousel-slide');
         if (!fig) return;
         const k = num(fig.dataset.index, -1);
@@ -3374,102 +3379,98 @@
         if (!section.contains(e.relatedTarget)) resumeCarousel();
       });
 
-      /* ---- 拖拽跟随：**只有手指按着的那一张**跟着走，其余卡片原地不动 ----
-         鼠标 / 触屏 / 触控笔同一套 Pointer Events，不用写两遍。
-         · 跟手位移写在那一张卡自己的 --drag 上
-           （⚠️ 不能写到 .carousel-track / .carousel-viewport 上 —— 会被所有子卡继承，
-              那就又变成「整条一起动」了）
-         · 拖到阈值（约卡宽的 42%）**自动脱手**翻一张，不用等手指抬起；
-           本次拖拽到此为止：旧卡平滑滑走、新卡平滑滑到中间，抬手后可接着拖下一张。
-         · 按在卡片之间的空白处也算 —— 回落到「当前这张」。
-         （触屏的横向手势靠 CSS 的 touch-action: pan-y 让给我们，纵向滚动不受影响。） */
-      const DRAG_SLOP = 6;          // 超过这么多像素才算「在拖」，否则仍按点击处理
-      const DRAG_RATIO = 0.42;      // 拖过卡宽的 42% 就自动脱手翻一张
-      const DRAG_LIMIT_MIN = 40;    // 阈值下限（窄屏卡片小时别太敏感）
-      const DRAG_LIMIT_MAX = 150;   // 阈值上限（大屏也别拖半天才翻）
+      // 鼠标仍然拖到阈值自动翻页。触屏松手时结合距离和速度判断，可中途撤回。
       const track = $('carouselTrack');
       let drag = null;
 
-      const currentCardEl = () => (track ? track.querySelector('.carousel-slide.is-current') : null);
-
-      /** 当前该按多少像素算「拖到头」——按卡宽自适应 */
-      const dragLimit = () => {
-        const w = (drag && drag.el && drag.el.offsetWidth)
-          || parseFloat(getComputedStyle(viewport).getPropertyValue('--carousel-card-w'))
-          || 240;
-        return Math.round(Math.max(DRAG_LIMIT_MIN, Math.min(DRAG_LIMIT_MAX, w * DRAG_RATIO)));
-      };
-
-      /** ★ 到阈值 → 撒手换页：旧卡平滑滑走、新卡平滑滑到中间 */
-      const releaseDragCard = (dir, limit) => {
-        const el = drag.el;
-        drag.used += (dir === 1 ? -limit : limit);     // 记下这一程已经被翻页消耗的位移
-        drag.lock = true;                              // 本次拖拽不再跟手（等抬手才能再拖）
-        drag.el = null;
-        if (el) {
-          el.style.removeProperty('--drag');
-          el.classList.remove('is-dragging-card');
-        }
-        viewport.classList.remove('is-dragging');      // 先恢复过渡…
-        showCarouselSlide(carouselState.index + dir, true);   // …再换页，于是是「滑走 / 滑进来」
-      };
+      function restoreCard(d) {
+        viewport.classList.remove('is-dragging');
+        d.el.style.removeProperty('--drag');
+        d.el.classList.remove('is-dragging-card');
+      }
 
       viewport.addEventListener('pointerdown', (e) => {
-        if (IS_DESIGNER || e.button !== 0 || carouselState.slides.length < 2) return;
-        if (e.target.closest('.carousel-nav')) return;      // 左右箭头自己管自己
-        const fig = e.target.closest('.carousel-slide');
-        if (fig && fig.classList.contains('is-far')) return;      // 按在已经隐掉的卡上不算
-        // fig 为空 = 按在卡片之间的空白处 → 激活时回落到当前这张
-        drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, el: fig || null,
-                 used: 0, active: false, lock: false };
+        if (IS_DESIGNER || !e.isPrimary || e.button !== 0 || carouselState.slides.length < 2) return;
+        if (drag) return;
+        const el = e.target.closest('.carousel-slide') || track.querySelector('.is-current');
+        if (!el || el.classList.contains('is-far')) return;
+        // 单独一次新点击，即便紧接着一次滑动，也允许它立即打开作品。
+        carouselState.dragEndAt = 0;
+        const touch = e.pointerType !== 'mouse';
+        const width = el.offsetWidth;
+        drag = {
+          id: e.pointerId, el, touch, active: false, released: false,
+          x: e.clientX, y: e.clientY, start: e.timeStamp, samples: [[e.timeStamp, e.clientX]],
+          limit: touch ? Math.max(28, Math.min(44, width * .15))
+                       : Math.max(40, Math.min(150, width * .42))
+        };
       });
 
       viewport.addEventListener('pointermove', (e) => {
-        if (!drag || e.pointerId !== drag.id) return;
-        const dx = e.clientX - drag.x0;
-        const dy = e.clientY - drag.y0;
+        if (!drag || e.pointerId !== drag.id || drag.released) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        const dist = Math.abs(dx);
         if (!drag.active) {
-          if (Math.abs(dx) < DRAG_SLOP) return;
-          if (Math.abs(dx) <= Math.abs(dy)) { drag = null; return; }   // 竖着划 → 让页面滚
-          if (!drag.el) drag.el = currentCardEl();                     // 空白处按下 → 拖当前这张
-          if (!drag.el) { drag = null; return; }
+          if (Math.max(dist, Math.abs(dy)) < (drag.touch ? 8 : 6)) return;
+          // 纵向或接近纵向的斜滑交给浏览器，避免滚动页面时翻卡。
+          if (dist <= Math.abs(dy) * (drag.touch ? 1.2 : 1)) { drag = null; return; }
           drag.active = true;
           carouselState.dragging = true;
-          stopCarouselAutoplay();                                      // 手按着的时候别自动播
-          viewport.classList.add('is-dragging');                       // 关掉过渡 → 1:1 跟手
-          drag.el.classList.add('is-dragging-card');                   // 拿起来的这张压到最上层
-          try { viewport.setPointerCapture(drag.id); } catch (err) {}
+          stopCarouselAutoplay();
+          viewport.classList.add('is-dragging');
+          drag.el.classList.add('is-dragging-card');
+          try { viewport.setPointerCapture(drag.id); } catch {}
         }
-        if (drag.lock) return;                       // 已经脱手换过一张：本次拖拽到此为止
-        const rest = dx - drag.used;                 // 还没被「换页」消耗掉的位移
-        const limit = dragLimit();
-        if (Math.abs(rest) >= limit) {               // ★ 到阈值就自动脱手，不用等抬手
-          releaseDragCard(rest < 0 ? 1 : -1, limit); // 往左拖 = 下一张；往右拖 = 上一张
+
+        let offset = dx;
+        if (drag.touch) {
+          // 只保留最近 110ms，停住或反方向拉回时不沿用先前的速度。
+          drag.samples.push([e.timeStamp, e.clientX]);
+          while (drag.samples[0][0] < e.timeStamp - 110) drag.samples.shift();
+          // 短距离 1:1 跟手；超过阈值后逐渐增加阻力，避免滑出卡堆。
+          const excess = Math.max(0, dist - drag.limit);
+          offset = Math.sign(dx) * (Math.min(dist, drag.limit) + excess / (1 + excess / 46));
+        } else if (dist >= drag.limit) {
+          drag.released = true;
+          restoreCard(drag);
+          showCarouselSlide(carouselState.index - Math.sign(dx), true);
           return;
         }
-        drag.el.style.setProperty('--drag', Math.round(rest) + 'px');
+        drag.el.style.setProperty('--drag', Math.round(offset) + 'px');
         if (e.cancelable) e.preventDefault();
       });
 
-      const endDrag = (e) => {
-        if (!drag || (e && e.pointerId !== drag.id)) return;
-        const wasActive = drag.active;
-        const el = drag.el;
-        const id = drag.id;
+      function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        const d = drag;
         drag = null;
-        viewport.classList.remove('is-dragging');                      // 先恢复过渡…
-        try { viewport.releasePointerCapture(id); } catch (err) {}
-        if (el) {                                                      // …再归零，于是是「滑回去」
-          el.style.removeProperty('--drag');
-          el.classList.remove('is-dragging-card');
-        }
+        if (!d.active) return;
         carouselState.dragging = false;
-        if (!wasActive) return;                                        // 只是点了一下，交给 click
-        carouselState.dragEndAt = Date.now();                          // 吞掉紧随其后的那次 click
+        carouselState.dragEndAt = Date.now();
+        if (!d.released) restoreCard(d);
+        if (d.touch && e.type === 'pointerup') {
+          const dx = e.clientX - d.x;
+          const dy = e.clientY - d.y;
+          const recent = d.samples.find(([t]) => e.timeStamp - t <= 110);
+          const speed = recent ? (e.clientX - recent[1]) / Math.max(1, e.timeStamp - recent[0]) : 0;
+          const flick = Math.abs(dx) >= 18 && (Math.sign(dx) * speed >= .32 ||
+            (e.timeStamp - d.start <= 125 && Math.abs(dx) >= 22));
+          if (Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) >= d.limit || flick)) {
+            showCarouselSlide(carouselState.index - Math.sign(dx));
+          }
+        }
         if (!carouselState.paused) startCarouselAutoplay();
-      };
-      viewport.addEventListener('pointerup', (e) => endDrag(e));
-      viewport.addEventListener('pointercancel', (e) => endDrag(e));   // 手势被系统收走（如开始滚动）
+      }
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+      viewport.addEventListener('lostpointercapture', (e) => {
+        // 触屏接管子元素原有的隐式捕获时，子元素也会冒泡一次 lost 事件。
+        if (e.target === viewport) endDrag(e);
+      });
+      viewport.addEventListener('pointerleave', (e) => {
+        if (drag && !drag.active) endDrag(e);
+      });
       viewport.addEventListener('dragstart', (e) => e.preventDefault());     // 别触发图片原生拖拽
 
       // 可用宽度变了要重算卡片尺寸（横竖屏切换、窗口缩放、设计器里拉宽画布…）
