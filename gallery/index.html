@@ -12,8 +12,6 @@
   <meta name="description" content="插画作品画廊 —— 点开图片阅读笔记">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- 图片缩放代理提前握手，省一次 DNS/TLS 往返 -->
-  <link rel="preconnect" href="https://wsrv.nl">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Serif+SC:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 
   <!-- Markdown 渲染 + HTML 消毒，与主站同一套「多源顺序回退」加载。
@@ -1031,6 +1029,84 @@
     /* ---------------- 图片地址处理（与主站一致） ----------------
        GitHub 的 blob/raw 链接换成 jsDelivr；部分图床 CDN 不可达时
        由 onerror 兜底走图片代理。 */
+    const localPreviews = {
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789703051377_26.5.29桃金娘.png": "/assets/images/preview/e7aea70b9029089b7789.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789704241736_头像15.png": "/assets/images/preview/f3885ca51b2e580fe396.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789704480763_材质.png": "/assets/images/preview/2144db5df50100b807f8.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789704593750_雪地.png": "/assets/images/preview/f548b2b9f418f66d86fb.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789704735721_伊吹8.2.png": "/assets/images/preview/8a7dd1dbab19c2db1621.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789704844351_1.png": "/assets/images/preview/6d53a2ddc9e50e14085a.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789704917580_1小时.png": "/assets/images/preview/170d2ddd8efe51bc3479.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789705063326_珊比33.png": "/assets/images/preview/091bd0c1c99466fa188b.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789705239167_26.1.19新苏洛洛.png": "/assets/images/preview/e7a7ebda25b21b89fad8.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789721552457_25.7.4伊吹临摹.png": "/assets/images/preview/a72ea4065ffa4a1650e7.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789722350349_铃兰设计.png": "/assets/images/preview/20b46352523032463288.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789723189713_26.5.1.png": "/assets/images/preview/c2024b87c7d85a21f991.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789723344757_26.3.10.png": "/assets/images/preview/b49b0f8bd69ec38d29fd.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789723440134_26.3.11.png": "/assets/images/preview/d04260dc48792c23ac98.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789723824422_26.5.24.png": "/assets/images/preview/c71b6e9c0857d11a9173.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789724015061_26.6.19雨中小孩.png": "/assets/images/preview/f5c07564401704360f1a.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789724245062_26.4.20临摹.png": "/assets/images/preview/b47304f2e1e9b178817f.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789724423724_26.5.19摸鱼1.png": "/assets/images/preview/ec6db5fe820db5ec4d2a.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789724620617_预科4hour.png": "/assets/images/preview/3aceaf9ed90c92fb3b76.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789724721005_26.5.22.png": "/assets/images/preview/7219b3b0b356be1e77c2.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789724928597_26.1.2linmo.png": "/assets/images/preview/cdc11ba1244353bb99f6.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789795676737_Little_Red_Riding_Hood32.png": "/assets/images/preview/daf461d78ed5dad4aa29.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789795817375_第一周4hour.png": "/assets/images/preview/52712af6546ec3a49c85.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789796044806_4hour.png": "/assets/images/preview/06bd1a741007566a670c.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789796155692_4hour.png": "/assets/images/preview/a67a52f98805be5550ee.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789796280282_5hour.png": "/assets/images/preview/20d2ddf53c16d83f370e.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789796818221_25.4.25.png": "/assets/images/preview/e75b020bbac8c8551905.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789797018138_25.7.24.jpg": "/assets/images/preview/0171cc055e2593774bc5.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789797377752_25.7.28moyu.png": "/assets/images/preview/20417450d10725ee5a5c.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789797804431_liuli2.webp": "/assets/images/preview/d55d61435541f688c6ce.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789798432835_25.12.14铃兰.webp": "/assets/images/preview/ea5ea0057e5a0e7ae94e.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789798726844_25.10.2速2.jpg": "/assets/images/preview/bc12dbb38b584b871616.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789799184143_25.5.2.webp": "/assets/images/preview/13501f3602fd33654ebf.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789799438211_25.12.25Chirstmas.webp": "/assets/images/preview/0b15c092e5ecc5ae29a5.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789799683153_26.6.1构成练习.webp": "/assets/images/preview/22a85ab1dd07ba5e0e83.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789799926750_26.6.14.webp": "/assets/images/preview/36f16244e5811f595599.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789800022435_26.6.18.webp": "/assets/images/preview/2f338835660dc78cc2af.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789804406510_练习.webp": "/assets/images/preview/61e0efd8cd5414bccada.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789963423143_26.9.20测试.webp": "/assets/images/preview/b010136a0b662be27df8.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1790617336334_26.9.27.webp": "/assets/images/preview/14f9e92f4c7187db297b.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1791296623006_安可大头贴贴.webp": "/assets/images/preview/afc695fef0786f034757.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793205308522_生日改背景2.webp": "/assets/images/preview/78ba6fe2e2c34087ef74.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793205469263_草神改背景2.webp": "/assets/images/preview/775ed94b99e5cd268171.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793205672157_小麻吕改背景1.webp": "/assets/images/preview/1942fc4cb261dd863dcb.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793205848214_小花2.webp": "/assets/images/preview/c4fafbaa7448dc5820f9.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793206035184_夏语oc3.webp": "/assets/images/preview/38d7e6db51b2300fd7d7.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793206121449_天诚oc1.webp": "/assets/images/preview/c9caec63b3f93b8d9e0d.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793206306581_9.30上色3.webp": "/assets/images/preview/92a373b746e8f5b75af5.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793206655253_摸鱼🐟.webp": "/assets/images/preview/39e3ddda279aca1ab152.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793206789567_可莉1.webp": "/assets/images/preview/76cba8c4b023fe4a4d79.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793423136974_万圣节细化1111.webp": "/assets/images/preview/b383401f7ddd19455362.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1794139121051_雏鹤爱完成1.webp": "/assets/images/preview/d884fcdbdae4fc54d538.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1794139193161_拉娜原图.webp": "/assets/images/preview/ddf4bd9cd0288d8138f3.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1794139252676_小零食1.webp": "/assets/images/preview/bf53d445bd105b9c0006.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1794139459919_铃兰7带水印.webp": "/assets/images/preview/55510d2a97a73ac5752d.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795862479490_26.4.23.webp": "/assets/images/preview/8b0e746f49a021b629cb.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795862644134_26.5.6.webp": "/assets/images/preview/f3e104f6046f4470cd18.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795862714958_26.5.14toushi.webp": "/assets/images/preview/650de1d7c94371795917.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795862846854_26.6.28.webp": "/assets/images/preview/c9f761be55b555f81ee6.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863024998_亮A二分1.webp": "/assets/images/preview/08bc1ca5f2e8cc0cb650.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863101043_咖啡甜心.webp": "/assets/images/preview/eb73ce9b9b1f55ae89d0.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863203130_odpc赛图3.webp": "/assets/images/preview/d061119034491384ba1c.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863252321_灵梦9.webp": "/assets/images/preview/63962c17e6552809de73.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863306917_三小只3.webp": "/assets/images/preview/6772cc9a6fd9b77e642b.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863658058_af8e2507-152f-4046-80dd-4f867a65a187.webp": "/assets/images/preview/f5b17fdb35e6194783c2.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863721007_2-2_1_.webp": "/assets/images/preview/7c608337bc4a2e448423.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863804798_1-2_1_.webp": "/assets/images/preview/ea02e4995eae55453b34.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795864003688_背景1.webp": "/assets/images/preview/64f39b45f19a1a9e7974.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795864109617_2号.webp": "/assets/images/preview/3ef102cff5cf57e4d535.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795864167491_背景3.webp": "/assets/images/preview/8b257c9ae28d262ff97a.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795864289324_25.10.20.webp": "/assets/images/preview/75570652b7a8212249fd.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795864371325_2c2062b8-9f1a-490f-87c1-fdf7848ab58d.webp": "/assets/images/preview/af15c7d204279dd87cae.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1796607532835_洛茵9.webp": "/assets/images/preview/0625d68da9eb5b209b54.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1796607599556_莫菲斯6.webp": "/assets/images/preview/07d8a411e8680ae17899.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1797053884976_首图.webp": "/assets/images/preview/7fc5339c0141c366cd2e.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1797351410436_梵醺儿8.webp": "/assets/images/preview/dec94bda8dbd65bdd20d.webp"
+}; // generated previews
     const IMG_PROXY = 'https://wsrv.nl/?url=';
 
     function normalizeImageUrl(raw) {
@@ -1048,21 +1124,9 @@
       return !/^https?:\/\/(localhost|127\.0\.0\.1|\[?::1\]?)[:/]/i.test(url);
     }
 
-    /* ============================================================
-       图片提速：列表缩略图走 wsrv.nl 现场缩放
-       ----------------------------------------------------------
-       图床里存的是原图 PNG（实测 0.7~2.4MB/张），画廊一页十几张
-       直连原图 = 几十 MB，且图床直连时通时断。
-       wsrv 是海外图片代理：帮浏览器去抓原图 + 缩到指定宽度再回传，
-       实测缩略图 9~51KB（缩小 50~100 倍），可达性也远好于直连。
-       原图始终完好无损 —— 这只是显示端的临时压缩版本。
-       失败链路：缩略代理 → 原图直连 → 无参代理 → 占位块。
-       ============================================================ */
-    const THUMB_W = 640;
-
+    // 由 tools/cache-previews.py 缓存的封面直接从本站取。新作品先用原图。
     function thumbUrl(url) {
-      if (!proxiableImage(url)) return url;
-      return IMG_PROXY + encodeURIComponent(url) + '&w=' + (dense ? 480 : THUMB_W) + '&output=webp&q=90';
+      return localPreviews[url] || url;
     }
     function fullUrl(url) {
       if (!proxiableImage(url)) return url;
@@ -1635,7 +1699,7 @@
         const sample = new Image();
         sample.crossOrigin = 'anonymous';
         sample.referrerPolicy = 'no-referrer';
-        const small = proxiableImage(it.cover) ? IMG_PROXY + encodeURIComponent(it.cover) + '&w=144&output=webp&q=90' : it.cover;
+        const small = thumbUrl(it.cover);
         for (const src of new Set([small, it.cover])) {
           try {
             sample.src = src;
@@ -1673,7 +1737,7 @@
         b.type='button'; b.title=m.title; b.setAttribute('aria-label','继续看 '+m.title);
         const img = new Image();
         img.alt=m.title; img.src=thumbUrl(m.cover);
-        img.onerror=()=>{img.onerror=null; img.src=m.cover;};
+        img.onerror=()=>{img.onerror=null; if (img.getAttribute('src') !== m.cover) img.src=m.cover;};
         b.append(img); b.onclick=()=>openSheet(items.indexOf(m)); host.append(b);
       }
     }
@@ -1698,7 +1762,7 @@
         return '<article class="tile is-loading" data-idx="'+i+'">' +
           '<button type="button" class="pin-open" aria-label="打开：'+alt+'">' +
           '<img class="tile-img" data-state="loading" alt="'+alt+'" ' +
-          (i < columnCount ? 'loading="eager" ' : 'loading="lazy" ') +
+          (i < columnCount * 2 ? 'loading="eager" fetchpriority="high" ' : 'loading="lazy" ') +
           'decoding="async" src="'+escapeHtml(thumbUrl(it.cover))+'" data-original="'+escapeHtml(it.cover)+'">' +
           '<span class="pin-caption"><strong>'+alt+'</strong><small>'+escapeHtml(it.tags.slice(0,3).join(' · '))+'</small></span></button>' +
           '<button type="button" class="tile-save" data-save="'+i+'" aria-pressed="'+pin+'" aria-label="'+
@@ -1711,7 +1775,7 @@
 
 
 
-    /* 图片加载链路：缩略代理 → 原图直连 → 无参代理 → 占位块。
+    /* 图片加载链路：本站缩略图 → 原图直连 → 缩略代理 → 占位块。
        ⚠️ 每换一个源都要**重新挂** load/error 监听（{once:true} 的监听器
        触发一次就没了，不重挂的话降级链路会卡死在中间某一步）。 */
     function bindTileImages() {
@@ -1739,10 +1803,10 @@
             watch();
             return;
           }
-          // 第 2 跳失败：走无参代理（不缩放，只借道）
+          // 原图失败后才请求第三方缩略图
           if (step !== 'proxy' && proxiableImage(orig)) {
             img.dataset.step = 'proxy';
-            img.src = IMG_PROXY + encodeURIComponent(orig);
+            img.src = IMG_PROXY + encodeURIComponent(orig) + '&w=480&output=webp&q=85';
             watch();
             return;
           }
@@ -1865,35 +1929,36 @@
       const msg = $('sheetMediaMsg');
 
       // ---- 图 ----
-      // 大图走代理限宽到 1920（原图直连又大又可能不通）；
-      // 失败链路：大图代理 → 原图直连 → 文字提示
+      // 先沿用列表预览，原图就绪后再替换。旧请求不能覆盖下一幅作品。
       media.classList.add('is-loading');
       msg.hidden = true;
-      img.removeAttribute('data-tried-orig');
-      img.removeAttribute('data-tried-proxy');
-      img.alt = it.title || '插画';
-      img.onload = () => {
-        if (img.naturalWidth > 0) { media.classList.remove('is-loading'); }
-      };
+      const preview = localPreviews[it.cover];
+      const full = new Image();
+      img.onload = () => media.classList.remove('is-loading');
       img.onerror = () => {
-        // 大图代理挂了 → 原图直连
-        if (!img.dataset.triedOrig && it.cover && img.getAttribute('src') !== it.cover) {
-          img.dataset.triedOrig = '1';
-          img.src = it.cover;
-          return;
-        }
-        // 还挂 → 无参代理借道一次
-        if (!img.dataset.triedProxy && proxiableImage(it.cover)) {
-          img.dataset.triedProxy = '1';
-          img.src = IMG_PROXY + encodeURIComponent(it.cover);
-          return;
-        }
+        if (img.getAttribute('src') === preview) return;
         media.classList.remove('is-loading');
-        img.removeAttribute('src');
         msg.textContent = '图片加载失败，换个网络试试';
         msg.hidden = false;
       };
-      img.src = fullUrl(it.cover);
+      img.alt = it.title || '插画';
+      if (preview) img.src = preview;
+      else img.removeAttribute('src');
+      full.onload = () => {
+        if (activeArt === it) img.src = full.src;
+      };
+      full.onerror = () => {
+        if (activeArt !== it) return;
+        if (proxiableImage(it.cover) && full.getAttribute('src') === it.cover) {
+          full.src = fullUrl(it.cover);
+          return;
+        }
+        if (preview && img.naturalWidth) return;
+        media.classList.remove('is-loading');
+        msg.textContent = '图片加载失败，换个网络试试';
+        msg.hidden = false;
+      };
+      full.src = it.cover;
 
       // ---- 文字 ----
       $('sheetTitle').textContent = it.title || '无标题';
@@ -1954,6 +2019,7 @@
         if (currentIndex >= 0) return;
         sheet.hidden = true;
         const img = $('sheetImg');
+        img.onload = img.onerror = null;
         img.removeAttribute('src');
         $('sheetBody').innerHTML = '';
       };

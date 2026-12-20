@@ -1502,6 +1502,15 @@
        2. GitHub 的 blob / raw 链接同样不稳。→ 自动换成 jsDelivr。
        站点自己上传的图片（/assets/images/…）不经过任何第三方。
        --------------------------------------------- */
+    const localPreviews = {
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1789703051377_26.5.29桃金娘.png": "/assets/images/preview/4c4de99f8b1334b28218.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1791296623006_安可大头贴贴.webp": "/assets/images/preview/d33cb03d84af217497cd.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793205308522_生日改背景2.webp": "/assets/images/preview/0fb7a51aa1240aed0a11.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1793205469263_草神改背景2.webp": "/assets/images/preview/547d75bf7e926e255cc8.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863203130_odpc赛图3.webp": "/assets/images/preview/bc41c6558263cb560a8f.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863252321_灵梦9.webp": "/assets/images/preview/9aab571f3e3fdf5553f4.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1797053884976_首图.webp": "/assets/images/preview/0d897cb828debc3991fb.webp"
+}; // generated previews
     const IMG_PROXY = 'https://wsrv.nl/?url=';
 
     function normalizeImageUrl(raw) {
@@ -3122,13 +3131,9 @@
     function loadVisibleSlide(fig, priority = 'auto') {
       const img = fig.querySelector('img');
       if (!img || img.dataset.viaProxy) return;
-      const w = parseFloat($('carouselViewport').style.getPropertyValue('--carousel-card-w')) || 330;
-      const target = w * Math.max(2, Math.min(3, devicePixelRatio || 1));
-      const width = [640, 800, 1024, 1280, 1600].find(n => n >= target) || 1600;
       img.fetchPriority = priority;
-      if (Number(img.dataset.loadedWidth) >= width) return;
-      img.dataset.loadedWidth = String(width);
-      img.src = thumbImageUrl(img.dataset.full, width, 93);
+      if (img.hasAttribute('src')) return;
+      img.src = localPreviews[img.dataset.full] || img.dataset.full;
     }
 
     /**
