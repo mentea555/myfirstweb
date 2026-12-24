@@ -305,6 +305,12 @@
   /* ------------------------------------------------------------------
      九、启动
      ------------------------------------------------------------------ */
+  // 连续发布时不再跳转路由。新草稿不继承上一次手动改日期的状态。
+  window.addEventListener('mentea:new-note', function () {
+    state.pending = null;
+    state.hash = '\u0000';
+    tick();
+  });
   setInterval(tick, 600);
   window.addEventListener('hashchange', function () { state.hash = '\u0000'; });
   setTimeout(tick, 300);

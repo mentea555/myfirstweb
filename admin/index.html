@@ -26,7 +26,7 @@
   <link rel="preload" as="script" href="/admin/imgbed-media.js" />
   <link rel="preload" as="script" href="/admin/tags-widget.js?v=gallerytags2" />
   <link rel="preload" as="script" href="/admin/studio.js?v=gallerytags2" />
-  <link rel="preload" as="script" href="/admin/auto-date.js" />
+  <link rel="preload" as="script" href="/admin/auto-date.js?v=notes1" />
   <link rel="preload" as="script" href="/admin/color-button.js" />
   <style>
     body {
@@ -136,7 +136,7 @@
      */
     (function () {
       var SRC = {
-        local: '/admin/vendor/decap-cms-3.16.2.js',
+        local: '/admin/vendor/decap-cms-3.16.2-mentea1.js',
         jsdelivr: 'https://cdn.jsdelivr.net/npm/decap-cms@3/dist/decap-cms.js',
         unpkgPin: 'https://unpkg.com/decap-cms@3/dist/decap-cms.js'
       };
@@ -166,7 +166,7 @@
             '/admin/imgbed-media.js',
             '/admin/tags-widget.js?v=gallerytags2',
             '/admin/studio.js?v=gallerytags2',
-            '/admin/auto-date.js',
+            '/admin/auto-date.js?v=notes1',
           ],
           start
         );
@@ -219,6 +219,20 @@
           }
         }
         try {
+          // Fail closed even on a fallback CDN build or after restoring a stale browser draft.
+          window.CMS.registerEventListener({
+            name: 'preSave',
+            handler: function ({ entry }) {
+              if (entry.get('collection') !== 'notes') return;
+              const creating = /^#\/collections\/notes\/new(?:[/?]|$)/.test(location.hash);
+              const fresh = entry.get('newRecord') && !entry.get('path') && !entry.get('slug');
+              if (creating && !fresh) {
+                const message = '已阻止覆盖旧笔记。请先另存正文和图片链接，再从「发作品」重新新建。';
+                window.alert(message);
+                throw new Error(message);
+              }
+            }
+          });
           window.CMS.init();
         } catch (e) {
           console.error('[admin] CMS.init 失败', e);
