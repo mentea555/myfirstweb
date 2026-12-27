@@ -1,0 +1,273 @@
+/* Mentea Studio. Keep Decap's own form, navigation, and publish controls. */
+body {
+  --sk-accent:#6355cc; --sk-accent-soft:#eeecfc; --sk-bg:#f7f8fa; --sk-fill:#f6f7fa;
+  --sk-text:#1d202d; --sk-text-2:#52586b; --sk-text-3:#71778b; --sk-line:#e6e8ef;
+  --sk-shadow-sm:0 1px 3px #18193108; --sk-shadow:0 3px 15px #18193108;
+  --rail:230px; --inset:clamp(24px,4vw,68px);
+  background:var(--sk-bg);color:var(--sk-text);font-family:var(--sk-font);
+}
+#nc-root, #nc-root * {box-sizing:border-box}
+.mt-icon {width:18px;height:18px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex-shrink:0}
+body #boot {background:#f8f8fb}
+body #boot .logo {animation:none;background:#222435;font:italic 850 32px/64px Arial}
+body #boot .bar {height:3px;width:166px}
+body #boot .bar i,body #boot #bootRetry {background:var(--sk-accent)}
+/* Sign in */
+body section[class*="StyledAuthenticationPage"] {position:relative;height:auto;min-height:100dvh;gap:0;justify-content:center;background:white!important;padding:40px 24px 40px calc(51% + 24px);overflow:hidden}
+.mt-welcome {position:absolute;inset:18px 49% 18px 18px;overflow:hidden;border-radius:20px;background:#756552 url('/assets/images/preview/9aab571f3e3fdf5553f4.webp') center 38%/cover no-repeat;color:white;display:flex;flex-direction:column;align-items:flex-start;justify-content:end;padding:clamp(24px,4vw,68px);isolation:isolate}
+.mt-welcome::before {content:"";position:absolute;inset:38% 0 0;background:linear-gradient(transparent,#191427a8);z-index:-1}
+.mt-word{font:800 clamp(48px,6vw,110px)/1 Arial;letter-spacing:-.075em}
+.mt-edition {font:600 12px/1.6 Consolas,monospace;letter-spacing:.2em;margin:16px 0 0 5px}
+body #nc-root [class*="DecapLogoIcon"] {width:140px;height:44px;margin:0 0 28px}
+body #nc-root [class*="DecapLogoIcon"] svg {width:100%;height:100%}
+.mt-login-heading {margin:0 0 34px;font-size:28px;font-weight:700;letter-spacing:.01em;color:var(--sk-text)}
+body #nc-root button[class*="LoginButton"] {justify-content:center;gap:12px;min-height:50px!important;width:min(100%,308px);background:#20222d!important;border-radius:10px!important;margin:0;box-shadow:none!important;padding:0 16px!important;transition:transform .2s}
+body #nc-root button[class*="LoginButton"]:hover {transform:translateY(-2px)}
+body #nc-root [class*="LoginButtonIcon"] {display:none}
+body #nc-root [class*="GoBackButtonStyle"] {margin:18px 0 0;color:#6d7183;font-size:14px;position:static}
+body #nc-root [class*="GoBackButtonStyle"] * {color:inherit}
+/* Content library */
+body header[class*="AppHeader"] {height:68px;background:white!important;backdrop-filter:none}
+body #nc-root [class*="AppHeaderContent"] {height:100%;padding:0 28px;max-width:none}
+body #nc-root [class*="AppHeaderNavLink"] {height:66px;background:none!important;padding:0 12px;color:var(--sk-text-2)!important;font-size:14px;gap:8px}
+body #nc-root [class*="AppHeaderNavList"]>li:first-child [class*="AppHeaderNavLink"] {display:flex;flex-direction:row;align-items:center;font-size:0;gap:0;padding:0}
+body #nc-root [class*="AppHeaderNavList"]>li:first-child [class*="AppHeaderNavLink"]::before {content:"M";display:grid;place-items:center;width:34px;height:34px;background:#242433;color:white;font:italic 900 21px Arial;letter-spacing:-2px;padding-right:3px;border-radius:10px}
+body #nc-root [class*="AppHeaderNavList"]>li:first-child [class*="AppHeaderNavLink"]::after {content:"Mentea Studio";font:700 18px Arial;letter-spacing:-.65px;color:var(--sk-text);margin-left:10px;white-space:nowrap}
+body #nc-root [class*="AppHeaderNavList"]>li:first-child [class*="AppHeaderNavLink"] span {display:none}
+#nc-root [class*="AppHeaderSiteLink"] {font-size:13px;font-weight:500;margin-right:12px}
+#nc-root [class*="AvatarDropdownButton"] {width:34px;height:34px;border-radius:50%;background:#edecfb!important;color:var(--sk-accent)!important;padding:0;display:grid;place-items:center}
+#nc-root [class*="AvatarPlaceholderIcon"] {background:none!important;color:inherit!important;width:24px;height:24px}
+#nc-root [class*="AvatarPlaceholderIcon"] svg {fill:currentColor;width:24px;height:24px}
+#nc-root [class*="AppHeaderQuickNewButton"] {border-radius:8px!important;background:#f2f2f7!important;color:var(--sk-text-2)!important;display:inline-flex;align-items:center;height:34px;font-size:13px;padding-top:0;padding-bottom:0}
+#nc-root [class*="AppHeaderQuickNewButton"]::after {border-top-color:currentColor!important}
+#nc-root [class*="AppMainContainer"]:has(aside) {margin:0!important;padding:0;max-width:none;width:100%;min-height:calc(100dvh - 68px)}
+#nc-root [class*="CollectionContainer"] {width:100%;max-width:none;margin:0;padding:0}
+#nc-root aside[class*="SidebarContainer"] {position:fixed;inset:68px auto 0 0;height:calc(100dvh - 68px);max-height:none;background:white!important;width:var(--rail);padding:28px 16px;box-shadow:none!important;border-radius:0!important;z-index:5;overflow:auto;border-right:1px solid var(--sk-line)!important;margin:0}
+#nc-root [class*="SidebarHeading"],.mt-shortcuts h3 {font:600 12px/1.5 var(--sk-font)!important;color:var(--sk-text-3)!important;margin:0 0 14px;padding:0 10px;letter-spacing:.08em}
+#nc-root [class*="SearchContainer"] {width:100%;margin:0 0 18px}
+#nc-root [class*="SearchInput"] {font-size:13px!important;height:38px;background:var(--sk-fill)!important}
+#nc-root [class*="SidebarNavList"] {margin:0;padding:0}
+.mt-shortcuts {margin:26px 0 0;border-top:1px solid var(--sk-line);padding-top:24px}
+#nc-root [class*="SidebarNavLink"],.mt-shortcuts a {padding:0 12px;display:flex;align-items:center;gap:11px;min-height:42px;margin-bottom:4px;color:var(--sk-text-2);font-size:14px;font-weight:500!important;line-height:1.5;text-decoration:none;border-radius:8px}
+#nc-root [class*="SidebarNavLink"] span {margin:0;width:18px;display:grid;place-content:center}
+.mt-shortcuts a:hover {background:var(--sk-fill);color:var(--sk-text)}
+#nc-root main[class*="CollectionMain"] {width:auto;max-width:none;margin:0 0 0 var(--rail);padding:36px var(--inset) 64px}
+#nc-root main[class*="CollectionMain"]>* {max-width:1180px;width:100%;margin-inline:auto}
+#nc-root [class*="CollectionTopContainer"]:has(.studio-actions) {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:0;margin:0 auto 30px;border-radius:0!important;background:none!important;box-shadow:none!important}
+#nc-root [class*="CollectionTopHeading"] {font:700 27px/1.4 var(--sk-font);letter-spacing:-.04em}
+#nc-root [class*="CollectionTopRow"] {flex:auto;width:auto;gap:14px;margin:0;justify-content:start}
+#nc-root [class*="CollectionTopDescription"] {display:none}
+#nc-root [class*="CollectionTopNewButton"] {height:34px;font-size:13px;background:white!important;color:var(--sk-text-2)!important;border:1px solid var(--sk-line)!important;border-radius:8px!important;min-width:0;padding:0 13px}
+#nc-root .studio-actions {width:auto;gap:10px;padding:0;flex-direction:row-reverse}
+#nc-root .studio-actions a {display:flex;align-items:center;gap:7px;background:#fff;color:var(--sk-text);font:600 14px/1.4 var(--sk-font);box-shadow:0 0 0 1px var(--sk-line),var(--sk-shadow-sm);padding:0 17px;height:41px;border-radius:9px}
+#nc-root .studio-actions a:first-child {background:var(--sk-accent);color:white;box-shadow:0 2px 4px #4335a21c}
+#nc-root .studio-actions a:hover {transform:translateY(-1px);filter:brightness(.97)}
+#nc-root [class*="CollectionControlsContainer"] {height:auto;padding:0 0 12px;align-items:center;margin:0 auto;gap:5px}
+#nc-root [class*="CollectionControlsContainer"]::after {content:"内容列表";font:600 15px/1.5 var(--sk-font);color:var(--sk-text);margin-right:auto}
+#nc-root [class*="CollectionControlsContainer"] [class*="StyledDropdownButton"] {font-size:13px;color:var(--sk-text-2);background:transparent}
+#nc-root [class*="ViewControlsSection"] {gap:3px;margin-left:8px;background:#ebedf3;padding:3px;border-radius:9px}
+#nc-root [class*="ViewControlsButton"] {margin:0;line-height:1;width:31px;height:27px;padding:3px 5px;border-radius:6px!important;background:transparent!important}
+#nc-root [class*="ViewControlsButton"]:hover {background:white!important}
+#nc-root [class*="CardsGrid"] {display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin:0;padding:0;gap:0;background:#fff!important;border-radius:14px;box-shadow:0 0 0 1px var(--sk-line),0 2px 5px #18193103}
+#nc-root [class*="CardsGrid"]>li {margin:0;width:100%;max-width:none;min-width:0;height:auto;box-shadow:none!important;background:none!important;border-radius:0!important;transform:none!important}
+#nc-root [class*="CardsGrid"]>li+li:has([class*="ListCardLink"]) {border-top:1px solid #eff0f4!important}
+#nc-root [class*="ListCardLink"] {display:flex;align-items:center;width:100%;gap:15px;min-height:70px;padding:11px 20px;box-shadow:none!important;background:transparent!important}
+#nc-root [class*="ListCardLink"]:hover {background:#f8f8fd!important}
+#nc-root [class*="ListCardTitle"] {margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sk-text)!important;background:transparent!important;font-size:15px;box-shadow:none!important;line-height:1.6}
+#nc-root [class*="ListCardTitle"][data-title] {display:block;font-size:0}
+#nc-root [class*="ListCardTitle"][data-title]::before {content:attr(data-title);font:600 15px/1.65 var(--sk-font)}
+.mt-preview {width:45px;height:45px;display:grid;place-items:center;overflow:hidden;flex:none;position:relative;isolation:isolate;background:#f2f2fa;color:#747897;border-radius:8px}
+.mt-preview img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#f2f2fa}
+.mt-meta {color:var(--sk-text-3);font:400 13px/1.5 var(--sk-font);display:grid;align-items:center;grid-template-columns:clamp(85px,11vw,162px) 108px 140px 18px}
+.mt-date {grid-column:3;grid-row:1;font-variant-numeric:tabular-nums}
+.mt-type {grid-column:1;grid-row:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-right:10px}
+.mt-view {grid-column:2;grid-row:1;justify-self:start;font-size:12px;color:#30745c;background:#ebf7f0;border-radius:6px;padding:3px 9px}
+.mt-view[data-scope="仅画廊"] {background:#f0eefc;color:#6550b7}
+.mt-view[data-scope="草稿"] {background:#fcf0dd;color:#a26009}
+.mt-meta svg {width:15px;grid-column:4;color:#9c9fad}
+#nc-root [class*="CardsGrid"]:has([class*="GridCardLink"]) {grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:18px;background:none!important;box-shadow:none}
+#nc-root [class*="GridCardLink"] {display:flex;flex-direction:column;overflow:hidden;border-radius:12px;height:100%;background:white;box-shadow:var(--sk-shadow-sm);color:var(--sk-text)}
+#nc-root [class*="GridCardLink"] [class*="CardBody"] {padding:16px;height:auto}
+#nc-root [class*="GridCardLink"] [class*="CardHeading"] {margin:0;color:var(--sk-text);font-size:15px}
+#nc-root [class*="GridCardLink"] [class*="CardHeading"][data-title] {display:block;overflow:hidden;font-size:0}
+#nc-root [class*="GridCardLink"] [class*="CardHeading"][data-title]::before {content:attr(data-title);display:block;font:600 15px/1.6 var(--sk-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nc-root [class*="GridCardLink"] [class*="CardHeading"][data-title]::after {content:attr(data-date);display:block;font:400 12px/1.6 var(--sk-font);color:var(--sk-text-3)}
+#nc-root [class*="GridCardLink"] .mt-meta {display:flex;gap:8px;padding:0 16px 16px;margin-top:auto}
+#nc-root [class*="GridCardLink"] [class*="StyledImage"] {order:-1;width:100%;height:166px;background-size:cover;background-position:center}
+#nc-root [class*="GridCardLink"] .mt-preview {order:-1;width:100%;height:166px;border-radius:0}
+#nc-root [class*="GridCardLink"] .mt-preview .mt-icon {width:34px;height:34px;color:#b4b5ce}
+.mt-thumbs #nc-root [class*="GridCardLink"][href^="#/collections/notes/entries/"]:not([data-native-cover]) [class*="StyledImage"] {display:none;background-image:none!important}
+#nc-root [class*="GridCardLink"]:hover img {transform:scale(1.035)}
+/* Note editor */
+#nc-root [class*="EditorContainer"] {min-width:0;width:100%;height:100dvh}
+#nc-root [class*="EditorContainer"]>[class*="ToolbarContainer"] {background:#fff!important;backdrop-filter:none}
+#nc-root [class*="ToolbarSectionMain"] [class*="StyledDropdownButton"],
+#nc-root [class*="ToolbarSectionMain"] [class*="ToolbarButton"] {height:37px;border-radius:8px!important;font-size:14px}
+#nc-root [class*="ToolbarSectionMain"] [class*="DeleteButton"] {color:#be3b4d!important;background:#fff3f4!important}
+#nc-root [class*="ToolbarSectionMain"] [class*="DeleteButton"]:hover {background:#ffe5e7!important}
+#nc-root [class*="BackStatusChanged"] {background:#fff3dd!important;color:#975915!important}
+#nc-root [class*="EditorToggle"] {border:1px solid var(--sk-line)!important;box-shadow:var(--sk-shadow-sm)!important;background:white!important;border-radius:10px!important}
+#nc-root .Resizer {background:var(--sk-line)!important;border:none!important}
+#nc-root [class*="ControlPaneContainer"]:not([class*="PreviewPaneContainer"]) {padding:24px 0 64px;container-type:inline-size}
+#nc-root [class*="ControlPaneContainer"]:has(input[id^="title-field-"]) {background:#fff!important}
+#nc-root [class*="ControlPaneContainer"]:not([class*="PreviewPaneContainer"]):has(input[id^="title-field-"]) {
+  max-width:890px;width:100%;padding:32px clamp(22px,3.5vw,56px) 90px;margin:0 auto;gap:24px 16px!important
+}
+#nc-root [class*="ControlPaneContainer"]:has(input[id^="title-field-"])>[class*="ControlContainer"] {padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#nc-root [class*="ControlTopbar"] {min-height:27px;align-items:start}
+#nc-root [class*="FieldLabel"] {font:600 14px/1.45 var(--sk-font)!important;color:var(--sk-text)!important}
+#nc-root [class*="FieldLabel"]>span {font-size:12px!important;color:#858a9d!important;font-weight:400!important}
+#nc-root [class*="ControlContainer"]:has(>input[id^="title-field-"]) input {
+  padding:5px 0 13px!important;font:700 24px/1.4 var(--sk-font)!important;border-radius:0!important;background:white!important;
+  border-bottom:1px solid var(--sk-line)!important;box-shadow:none!important
+}
+#nc-root [class*="ControlContainer"]:has(>input[id^="title-field-"]) input:focus {border-bottom-color:var(--sk-accent)!important}
+#nc-root [class*="ControlContainer"]>div:nth-child(2):has([class*="FileWidgetButton"]) {
+  padding:16px!important;border:1px dashed #cecfe2!important;border-radius:10px!important;background:#f9f9fd!important
+}
+#nc-root :is(span,div):has(>button[class*="FileWidgetButton"]),
+#nc-root div:has(>div[class*="ImageWrapper"]) {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#nc-root div:has(>div[class*="ImageWrapper"]) {gap:18px}
+#nc-root [class*="ImageWrapper"] {margin:0;max-width:145px;overflow:hidden;border-radius:8px}
+#nc-root [class*="ImageWrapper"] img {max-width:100%;object-fit:contain}
+#nc-root button[class*="FileWidgetButton"] {background:white!important;font:500 13px/1.35 var(--sk-font);color:#4d5370!important;
+  box-shadow:0 0 0 1px var(--sk-line);border:0;border-radius:7px;min-height:35px;padding:7px 12px;margin:0}
+#nc-root button[class*="FileWidgetButton"]:first-child {color:#5648bb!important;background:#eceafd!important;box-shadow:none}
+#nc-root button[class*="FileWidgetButtonRemove"] {color:#c1485b!important;background:transparent!important;box-shadow:none}
+#nc-root button[class*="FileWidgetButton"]:hover {filter:brightness(.96)}
+#nc-root [class*="ControlContainer"]:has(.tgw-wrap) {flex:1 1 calc(50% - 8px)!important;width:calc(50% - 8px)!important}
+#nc-root [class*="ControlContainer"]:has(>.tgw-wrap) [class*="ControlHint"] {top:0!important;right:0!important}
+#nc-root .tgw-box {padding:7px 9px!important;border-radius:9px!important;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  min-height:48px;background:#f7f8fb!important;border:1px solid var(--sk-line)!important}
+#nc-root .tgw-box:focus-within {border-color:#a59df3!important;background:white!important;box-shadow:0 0 0 3px var(--sk-accent-soft)}
+#nc-root .tgw-box input.tgw-input {flex:1 1 118px;min-width:80px;max-width:100%;background:transparent!important;font-size:13px!important;
+  padding:4px!important;box-shadow:none!important;outline:none!important;border:0!important}
+#nc-root .tgw-count {display:none}
+#nc-root [class*="ControlContainer"]:has([class*="BooleanBackground"]) {flex:1 1 calc(50% - 8px)!important;width:auto!important}
+#nc-root [class*="ControlContainer"]>div:has(>button [class*="BooleanBackground"]) {padding:8px 0!important}
+#nc-root [class*="ControlContainer"]:has([class*="BooleanBackground"]) [class*="ControlHint"] {top:0!important;right:4px!important}
+#nc-root .cms-editor-visual,#nc-root .cms-editor-raw {border-radius:10px!important;box-shadow:0 0 0 1px var(--sk-line)!important}
+#nc-root [class*="EditorControlBar"] [class*="ToolbarContainer"] {background:#f8f9fc!important;flex-wrap:wrap;gap:8px;padding:8px!important;height:auto;backdrop-filter:none}
+#nc-root [class*="EditorControlBar"] [class*="ToolbarContainer"]>div:first-child {flex:auto;display:flex;flex-wrap:wrap}
+#nc-root [class*="EditorControlBar"] [class*="ToolbarToggleLabel"] {font:500 12px/1.5 var(--sk-font)!important}
+#nc-root [class*="EditorControlBar"] [class*="StyledToolbarButton"] {background:transparent!important;border-radius:6px!important}
+#nc-root [class*="EditorControlBar"] [class*="StyledToolbarButton"]:hover {background:#e8e8f7!important}
+#nc-root [class*="EditorControlBar"] [class*="StyledToolbarButton"] svg {width:20px;height:20px}
+#nc-root [class*="EditorControlBar"] #tc-color-btn {margin:0!important}
+#nc-root [class*="ToolbarContainer"] [class*="DropdownList"] {border:1px solid var(--sk-line)!important;box-shadow:0 10px 30px #2321351a!important;border-radius:10px}
+#nc-root [class*="ToolbarSectionMain"] [class*="MenuItemIconContainer"] svg {fill:var(--sk-accent)}
+#nc-root :is(.mt-shortcuts a,.studio-actions a,button,.mt-mobile-toggle,[class*="ListCardLink"],[class*="GridCardLink"]):focus-visible {outline:2px solid var(--sk-accent);outline-offset:2px}
+.mt-mobile-toggle {display:none}
+@container(max-width:515px) {
+  #nc-root [class*="ControlContainer"]:has(.tgw-wrap),
+  #nc-root [class*="ControlContainer"]:has([class*="BooleanBackground"]) {flex-basis:100%!important;width:100%!important}
+  #nc-root [class*="EditorControlBar"] [class*="ToolbarContainer"]>div:first-child {flex-basis:100%}
+  #nc-root [class*="ControlContainer"]>div:nth-child(2):has(input[type="datetime-local"]) {display:flex;flex-wrap:wrap;gap:10px;padding:8px 0!important}
+  #nc-root .ad-tip {flex:1 1 100%;margin:0}
+}
+#nc-root [class*="ToggleContainer"][aria-checked=true] [class*="ToggleBackground"],
+#nc-root [class*="ToggleBackground"]:has(+[class*="ToggleHandle-ToggleHandle"]) {background:var(--sk-accent)!important}
+@media(max-width:1100px) {
+  body {--rail:196px;--inset:24px}
+  .mt-meta {grid-template-columns:85px 90px 105px 18px}
+}
+@media(max-width:920px) {
+  #nc-root [class*="AppHeaderSiteLink"],#nc-root [class*="ListCardLink"] .mt-type {display:none}
+  .mt-meta {grid-template-columns:0 76px 97px 16px}
+  #nc-root [class*="CollectionControlsContainer"]::after {display:none}
+  #nc-root [class*="CollectionTopHeading"] {font-size:23px}
+}
+@media(max-width:800px) {
+  body {--inset:16px}
+  #nc-root [class*="CollectionContainer"] {display:block}
+  #nc-root aside[class*="SidebarContainer"] {position:relative;inset:auto;width:100%;height:auto;padding:14px var(--inset) 10px;
+    border:0!important;border-bottom:1px solid var(--sk-line)!important;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+  #nc-root [class*="SidebarHeading"],.mt-shortcuts h3 {display:none}
+  #nc-root [class*="SearchContainer"] {margin:0}
+  #nc-root [class*="SidebarNavList"],.mt-shortcuts {display:flex;align-items:center;gap:4px;border:none;padding:0;margin:0;flex-wrap:wrap}
+  #nc-root [class*="SidebarNavLink"],.mt-shortcuts a {min-height:36px;gap:6px;margin:0;padding:0 10px;font-size:13px;white-space:nowrap}
+  .mt-shortcuts {justify-content:space-between;border-top:1px solid var(--sk-line);padding-top:6px}
+  .mt-shortcuts a {font-size:12px;gap:4px;padding:0 3px}
+  .mt-shortcuts svg {width:15px}
+  #nc-root main[class*="CollectionMain"] {margin:0;padding:22px var(--inset) 44px;width:100%}
+  #nc-root [class*="CollectionTopContainer"]:has(.studio-actions) {margin-bottom:16px}
+  body #nc-root [class*="AppHeaderContent"] {display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:0 var(--inset)}
+  #nc-root [class*="AppHeaderActions"] {position:static;display:flex;align-items:center;width:auto;transform:none;margin:0}
+  #nc-root [class*="AppHeaderContent"]>nav,#nc-root [class*="AppHeaderNavList"] {width:auto;margin:0;flex:none}
+  #nc-root [class*="AppHeaderNavList"]>li {margin:0}
+  #nc-root [class*="SettingsWrapper"] {margin:0}
+  #nc-root [class*="AppHeaderQuickNewButton"] {display:none}
+  #nc-root [class*="CollectionControlsContainer"] {flex-direction:row-reverse;justify-content:flex-start;flex-wrap:wrap;width:100%}
+  #nc-root [class*="ListCardLink"] {padding:10px 12px;gap:10px;min-height:66px}
+  #nc-root [class*="ListCardTitle"][data-title]::before {font-size:14px}
+  #nc-root [class*="GridCardLink"] [class*="CardHeading"] {overflow-wrap:anywhere;font-size:13px}
+  #nc-root [class*="CardsGrid"]:has([class*="GridCardLink"]) {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #nc-root [class*="GridCardLink"] [class*="CardBody"] {padding:12px}
+  #nc-root [class*="GridCardLink"] .mt-meta {padding:0 12px 12px}
+  #nc-root [class*="GridCardLink"] .mt-preview {height:clamp(125px,38vw,220px)}
+  /* The mobile switch only changes pane visibility. Neither the draft nor the preview unmount. */
+  #nc-root [class*="EditorContainer"] {min-width:0!important;width:100%!important}
+  #nc-root [class*="EditorContainer"]>[class*="ToolbarContainer"] {width:100%;min-width:0;padding:0 10px;min-height:62px}
+  #nc-root [class*="ToolbarSectionMeta"],#nc-root [class*="EditorContainer"] [class*="ViewControls"],#nc-root .SplitPane .Resizer {display:none}
+  #nc-root [class*="ToolbarSectionMain"] {flex:1 1 auto;gap:8px;padding:0 0 0 6px;min-width:0;justify-content:end;border:none}
+  #nc-root [class*="ToolbarSectionBackLink"] {min-width:0;max-width:48%;padding:0 5px 0 0;border:none}
+  #nc-root [class*="BackCollection"] {display:none}
+  #nc-root [class*="BackStatus"] {white-space:nowrap;font-size:11px;padding:4px!important;margin:0}
+  #nc-root [class*="BackArrow"] {margin:0 4px 0 0}
+  #nc-root [class*="ToolbarSubSectionFirst"] {gap:8px;margin:0;min-width:0}
+  #nc-root [class*="ToolbarSubSectionLast"]:empty {display:none}
+  #nc-root [class*="ToolbarSectionMain"] [class*="ToolbarDropdown"],#nc-root [class*="ToolbarSectionMain"] button {margin:0}
+  #nc-root [class*="ToolbarSectionMain"] [class*="DropdownList"] {position:fixed;inset:55px 12px auto auto;min-width:0!important;width:220px!important;max-width:calc(100vw - 24px)!important}
+  #nc-root [class*="ToolbarSectionMain"] [class*="StyledMenuItem"] {min-height:44px;font-size:14px}
+  #nc-root [class*="ToolbarSectionMain"] [class*="StyledDropdownButton"] {font-size:13px;min-width:67px}
+  #nc-root [class*="ToolbarSectionMain"] [class*="DeleteButton"] {font-size:12px;min-width:0;padding:0 8px}
+  #nc-root [class*="EditorContainer"]:has(#preview-pane) .mt-mobile-toggle {display:block;background:var(--sk-accent-soft);color:#4e43b2;
+    border:0;border-radius:8px;min-height:37px;font:600 13px var(--sk-font);padding:0 11px;flex-shrink:0}
+  #nc-root .SplitPane {min-width:0!important;width:100%!important}
+  #nc-root .SplitPane .Pane {width:100%!important;min-width:0!important;height:100%!important;flex:1 0 100%!important}
+  #nc-root .SplitPane .Pane2 {display:none}
+  #nc-root .mt-reading .SplitPane:has(#preview-pane) .Pane1 {display:none}
+  #nc-root .mt-reading .SplitPane:has(#preview-pane) .Pane2 {display:block}
+  #nc-root [class*="ControlPaneContainer"]:not([class*="PreviewPaneContainer"]):has(input[id^="title-field-"]) {padding:22px 18px 64px;gap:20px 12px!important}
+  #nc-root [class*="FieldLabel"] {font-size:13px!important}
+  #nc-root [class*="PreviewPaneContainer-ControlPaneContainer"]:has(input[id^="title-field-"]) {padding:0!important}
+  #nc-root [class*="ControlContainer"]>div:nth-child(2):has([class*="FileWidgetButton"]) {padding:12px!important}
+  #nc-root button[class*="FileWidgetButton"] {padding:7px 9px;font-size:12px}
+  #nc-root [class*="ToolbarSectionBackLink"] [class*="BackArrow"] {display:grid;place-items:center;min-height:40px;min-width:28px}
+}
+@media(max-width:650px) {
+  body section[class*="StyledAuthenticationPage"] {padding:16px 20px 32px;justify-content:start}
+  .mt-welcome {position:relative;inset:auto;width:100%;height:clamp(188px,39dvh,380px);margin-bottom:36px;background-position:center 23%;border-radius:15px}
+  .mt-word {font-size:46px}
+  .mt-edition {font-size:10px;margin:8px 0 0}
+  body #nc-root [class*="DecapLogoIcon"] {width:110px;height:35px;margin-bottom:20px}
+  .mt-login-heading {font-size:24px;margin-bottom:24px}
+  #nc-root [class*="CollectionTopRow"] {flex:1 1 100%;justify-content:space-between}
+  #nc-root [class*="CollectionTopHeading"] {font-size:22px}
+  #nc-root .studio-actions {width:100%}
+  #nc-root .studio-actions a {flex:1;justify-content:center}
+  #nc-root [class*="ListCardLink"] .mt-meta {display:flex;gap:5px}
+  #nc-root [class*="ListCardLink"] .mt-date {display:none}
+  #nc-root [class*="ListCardLink"] .mt-view {white-space:nowrap}
+  #nc-root [class*="ListCardTitle"][data-title]::before {display:block;text-overflow:ellipsis;overflow:hidden}
+  #nc-root [class*="ListCardLink"]:has(.mt-meta) {display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px}
+  #nc-root [class*="ListCardTitle"][data-title]::after {content:attr(data-date);display:block;font:400 12px/1.5 var(--sk-font);color:var(--sk-text-3)}
+  #nc-root [class*="CollectionControlsContainer"] {gap:0}
+  #nc-root [class*="CollectionControlsContainer"] [class*="StyledDropdownButton"] {margin:0}
+}
+@media(max-width:365px){
+  .mt-shortcuts svg,#nc-root [class*="ToolbarSectionBackLink"] [class*="BackStatus"] {display:none}
+  #nc-root [class*="ToolbarSectionBackLink"] {min-width:32px}
+  #nc-root [class*="ToolbarSectionMain"] {gap:5px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #nc-root :is(a,button,input,.mt-preview img,[class*="StyledDropdownButton"]) {transition:background-color .17s,color .17s,transform .23s cubic-bezier(.2,.8,.2,1),box-shadow .17s,filter .2s}
+  #nc-root :is(.studio-actions a,.mt-mobile-toggle,button[class*="FileWidgetButton"]):active {transform:scale(.97)}
+  .mt-welcome,.mt-login-heading,#nc-root [class*="CardsGrid"] {animation:mt-reveal .32s cubic-bezier(.2,.7,.3,1) both}
+  #nc-root [class*="DropdownList"] {animation:mt-menu .16s ease-out;transform-origin:top}
+  @keyframes mt-reveal {from {opacity:0;translate:0 6px}to {opacity:1;translate:0 0}}
+  @keyframes mt-menu {from {opacity:0;scale:.98}to {opacity:1;scale:1}}
+}
+@media(prefers-reduced-motion:reduce) {
+  #nc-root *,#nc-root *::before,#nc-root *::after,body #boot .bar i {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

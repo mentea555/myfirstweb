@@ -1,4 +1,4 @@
-"""Cache public gallery and carousel WebPs. Run from the repo root with Python 3 and curl."""
+"""Cache public gallery, admin and carousel WebPs. Run from the repo root with Python 3 and curl."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, re, subprocess
@@ -8,15 +8,19 @@ folder = Path("assets/images/preview")
 folder.mkdir(parents=True, exist_ok=True)
 prefix = "https://cloudflare-imgbed-bnw.pages.dev/file/"
 covers = set()
+admin_covers = set()
 for post in Path("content/notes").glob("*.md"):
     parts = post.read_text(encoding="utf-8-sig").split("---", 2)
     if len(parts) != 3:
         continue
     meta = parts[1]
-    if re.search(r"(?m)^draft:\s*true", meta) or not re.search(r"(?m)^(?:  - 插画\s*$|gallery_tags:)", meta):
+    if re.search(r"(?m)^draft:\s*true", meta):
         continue
     m = re.search(r"(?m)^thumbnail: *(https://\S+)", meta)
-    if m and m[1].startswith(prefix):
+    if not m or not m[1].startswith((prefix, "https://i.ibb.co/")):
+        continue
+    admin_covers.add(m[1])
+    if m[1].startswith(prefix) and re.search(r"(?m)^(?:  - 插画\s*$|gallery_tags:)", meta):
         covers.add(m[1])
 slides = {s["src"] for s in json.loads(Path("content/carousel.json").read_text("utf8"))["slides"]
           if s.get("src", "").startswith(prefix)}
@@ -40,6 +44,14 @@ for urls, width, quality, page in [(covers,480,85,"gallery/index.html"), (slides
     print(page,len(entries),"/",len(urls),flush=True)
     if len(entries) < len(urls):
         raise SystemExit("Retry to cache missing files before updating the map.")
+    if page == "gallery/index.html":
+        # Journal covers are optional. A missing preview falls back to the original in Decap.
+        admin_entries = entries.copy()
+        with ThreadPoolExecutor(5) as pool:
+            extra = [(u, width, quality) for u in sorted(admin_covers - covers)]
+            admin_entries.update(item for item in pool.map(cache, extra) if item)
+        print("admin/previews.json", len(admin_entries), "/", len(admin_covers), flush=True)
+        Path("admin/previews.json").write_text(json.dumps(admin_entries, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     target = Path(page)
     html = target.read_text("utf8")
     raw = json.dumps(entries, ensure_ascii=False, indent=2).replace("<",r"\u003c")

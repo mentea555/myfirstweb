@@ -8,37 +8,236 @@
   const newEntry = root + 'notes/new?tags=';
   let galleryTag = '插画';
 
-  function quickActions() {
-    const host = document.querySelector('[class*="CollectionTopContainer"]');
-    if (!host || host.querySelector('.studio-actions')) return;
-    const bar = document.createElement('nav');
-    bar.className = 'studio-actions';
-    bar.setAttribute('aria-label', '常用操作');
-    const shortcuts = [
-      ['＋ 发作品', newEntry + encodeURIComponent(galleryTag) + '&gallery_only=true'],
-      ['写随笔', newEntry + encodeURIComponent('随笔')],
-      ['首页轮播', pages + 'carousel'],
-      ['首页文案', pages + 'homepage'],
-      ['布局', '/admin/designer/'],
-      ['看网站 ↗', '/']
-    ];
-    shortcuts.forEach(([name, href]) => {
-      const a = document.createElement('a');
-      a.href = href;
-      a.textContent = name;
-      if (href === '/') { a.target = '_blank'; a.rel = 'noopener'; }
-      bar.append(a);
-    });
-    host.append(bar);
+  const paths = {
+    plus:'M12 4v16M4 12h16', pen:'m15 5 4 4M4 20l4-1 13-13-4-4L4 15z',
+    slides:'M6 4h12v16H6zM2 7v10M22 7v10', text:'M4 8V5h16v3M12 5v15M9 20h6',
+    layout:'M3 4h18v16H3zM3 10h18M10 10v10', open:'M13 4h7v7M20 4 9 15M9 5H4v15h15v-5',
+    file:'M5 3h10l4 4v14H5zM9 12h6M9 16h4M14 3v5h5', chevron:'m9 6 6 6-6 6'
+  };
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('class','mt-icon');
+    path.setAttribute('d',paths[name]);
+    svg.append(path);
+    return svg;
   }
-  const observer = new MutationObserver(quickActions);
-  observer.observe(document.body, {childList:true, subtree:true});
-  quickActions();
+  function element(tag,cls,label) {
+    const node=document.createElement(tag);
+    node.className=cls;
+    if(label)node.textContent=label;
+    return node;
+  }
+  function actions(cls,label,links){
+    const bar=element('nav',cls);
+    bar.setAttribute('aria-label',label);
+    for (const [name,href,symbol] of links) {
+      const a=element('a','',name);
+      a.href=href;
+      a.prepend(icon(symbol));
+      if(href==='/'){a.target='_blank';a.rel='noopener'}
+      bar.append(a);
+    }
+    return bar;
+  }
+
+  // The CMS keeps all links, validation and writes. This read-only index only
+  // enriches cards whose native href matches a published file.
+  const notes=new Map();
+  let previews={},currentRequest,revision=0,raf=0,indexReady=false;
+  // Prevent the native grid background from downloading a full image before
+  // the first animation frame. On a failed lookup, restore Decap's own image.
+  document.documentElement.classList.add('mt-thumbs');
+  const ready=fetch('/admin/previews.json').then(r=>r.json()).then(m=>{previews=m}).catch(()=>{});
+  function schedule(){
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;decorate()});
+  }
+  function loadIndex(){
+    if(currentRequest)return;
+    const started=revision;
+    const url='/api/bundle'+(started?'?saved='+started:'');
+    document.documentElement.classList.add('mt-thumbs');
+    currentRequest=Promise.all([ready,fetch(url,{cache:'no-store'}).then(r=>r.json())]).then(([,bundle])=>{
+      if(started!==revision)return;
+      const files=bundle.files;
+      if(!files)throw new Error('Index unavailable');
+      for(const [path,raw] of Object.entries(files)){
+        const match=/^content\/notes\/(.+)\.mdx?$/.exec(path);
+        if(!match||typeof raw!=='string')continue;
+        const {data}=reel.parseFrontmatter(raw);
+        notes.set(match[1],data);
+      }
+      indexReady=true;
+      schedule();
+    }).catch(()=>{
+      if(started!==revision)return;
+      document.documentElement.classList.remove('mt-thumbs');
+      setTimeout(()=>{if(started===revision)currentRequest=null},10000);
+    });
+  }
+  CMS.registerEventListener({name:'postSave',handler:()=>{
+    revision=Date.now();
+    indexReady=false;
+    currentRequest=null;
+    notes.clear();
+    schedule();
+  }});
+  function decorateRows(host) {
+    for(const link of host.querySelectorAll('a[href^="#/collections/notes/entries/"]')){
+      let slug;
+      try {slug=decodeURIComponent(link.hash.split('/').pop().split('?')[0])}catch{continue}
+      const heading=link.querySelector('h2');
+      const title=heading?.firstChild?.textContent||'';
+      const date=title.match(/ · (\d{4}-\d{2}-\d{2})$/);
+      const shortTitle=date?title.slice(0,-date[0].length):undefined;
+      if(link.dataset.mt===slug&&link.dataset.revision===String(revision)&&
+        heading?.dataset.title===shortTitle&&heading?.dataset.date===date?.[1])continue;
+      if(link.dataset.mt){
+        link.querySelectorAll(':scope > .mt-preview,:scope > .mt-meta').forEach(n=>n.remove());
+        if(heading){
+          delete heading.dataset.title;
+          delete heading.dataset.date;
+        }
+        delete link.dataset.mt;
+      }
+      const note=notes.get(slug);
+      if(!note){
+        if(indexReady)link.dataset.nativeCover='true';
+        continue;
+      }
+      delete link.dataset.nativeCover;
+      const grid=link.className.includes('GridCardLink');
+      const list=link.className.includes('ListCardLink');
+      if(!list&&!grid)continue;
+      const cover=note.thumbnail||note.cover||note.image;
+      const thumb=previews[cover]||cover;
+      const box=element('span','mt-preview');
+      box.append(icon('file'));
+      if(thumb && /^(?:https:\/\/|\/assets\/)/i.test(thumb)){
+        const img=new Image();
+        img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+        img.onerror=()=>{
+          if(img.getAttribute('src')!==cover)img.src=cover;
+          else img.remove();
+        };
+        img.src=thumb;box.append(img);
+      }
+      link.prepend(box);
+      const meta=element('span','mt-meta');
+      if(date&&list)meta.append(element('time','mt-date',date[1]));
+      const tags=[...asArray(note.gallery_tags),...asArray(note.tags)];
+      meta.append(element('span','mt-type',String(tags[0]||(cover?'作品':'笔记'))));
+      const visibility=note.draft==='true'?'草稿':note.gallery_only==='true'?'仅画廊':'首页';
+      const chip=element('span','mt-view',visibility);
+      chip.dataset.scope=visibility;
+      meta.append(chip);
+      if(list)meta.append(icon('chevron'));
+      link.append(meta);
+      link.dataset.mt=slug;
+      link.dataset.revision=String(revision);
+      if(date) {
+        // Keep the actual Decap heading intact for search and assistive tech.
+        heading.dataset.title=shortTitle;
+        heading.dataset.date=date[1];
+      }
+    }
+  }
+  function decorate(){
+    const editor=document.querySelector('[class*="EditorContainer"]');
+    if(editor){
+      const title=editor.querySelector('input[id^="title-field-"]');
+      if(title&&!title.placeholder)title.placeholder='输入标题';
+      const toolbar=editor.querySelector('[class*="ToolbarSectionMain"]');
+      if(toolbar&&!toolbar.querySelector('.mt-mobile-toggle')&&editor.querySelector('#preview-pane')){
+        const toggle=element('button','mt-mobile-toggle','预览');
+        toggle.type='button';
+        toggle.setAttribute('aria-controls','preview-pane');
+        toggle.setAttribute('aria-pressed','false');
+        toggle.onclick=()=>{
+          const active=editor.classList.toggle('mt-reading');
+          toggle.setAttribute('aria-pressed',String(active));
+          toggle.textContent=active?'编辑':'预览';
+        };
+        toolbar.append(toggle);
+      }
+      return;
+    }
+    const auth=document.querySelector('section[class*="StyledAuthenticationPage"]');
+    if(auth&&!auth.querySelector('.mt-welcome')){
+      const art=element('div','mt-welcome');
+      art.setAttribute('aria-hidden','true');
+      art.append(element('span','mt-word','Mentea'),element('span','mt-edition','ILLUSTRATION  /  JOURNAL'));
+      auth.prepend(art);
+      auth.querySelector('button')?.before(element('h1','mt-login-heading','创作工作台'));
+    }
+    const top=document.querySelector('[class*="CollectionTopContainer"]');
+    const side=document.querySelector('aside[class*="SidebarContainer"]');
+    if(side&&!side.querySelector('.mt-shortcuts')){
+      const links=actions('mt-shortcuts','站点管理',[
+        ['首页轮播',pages+'carousel','slides'],['首页文案',pages+'homepage','text'],
+        ['布局设计','/admin/designer/','layout'],['查看网站','/','open']
+      ]);
+      links.prepend(element('h3','','站点管理'));
+      side.append(links);
+    }
+    if(!top)return;
+    if(!top.querySelector('.studio-actions')){
+      top.append(actions('studio-actions','常用操作',[
+        ['发作品',newEntry+encodeURIComponent(galleryTag)+'&gallery_only=true','plus'],
+        ['写随笔',newEntry+encodeURIComponent('随笔'),'pen']
+      ]));
+    }
+    if(location.hash.startsWith('#/collections/notes')){
+      loadIndex();
+      decorateRows(top.parentElement);
+    }
+  }
+  const observer=new MutationObserver(schedule);
+  observer.observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('hashchange',schedule);
+  decorate();
   fetch('/content/gallery.json').then(r => r.json()).then(c => {
-    galleryTag = String(c.tag || galleryTag);
-    const el = document.querySelector('.studio-actions a');
-    if (el) el.href = newEntry + encodeURIComponent(galleryTag) + '&gallery_only=true';
-  }).catch(() => {});
+    galleryTag=String(c.tag||galleryTag);
+    const a=document.querySelector('.studio-actions a');
+    if(a)a.href=newEntry+encodeURIComponent(galleryTag)+'&gallery_only=true';
+  }).catch(()=>{});
+
+  // A preview is derived solely from the current Decap draft, never the read index.
+  const NotePreview=createClass({
+    getInitialState(){return {loaded:false}},
+    componentDidMount(){this.alive=true;ready.then(()=>{if(this.alive)this.setState({loaded:true})})},
+    componentWillUnmount(){this.alive=false},
+    render(){
+      const {entry,widgetFor}=this.props;
+      const data=entry.get('data');
+      const src=data.get('thumbnail')||'';
+      const cover=/^(?:https?:\/\/|\/assets\/|blob:)/i.test(src) ? (previews[src]||src):'';
+      const date=data.get('date');
+      const time=date?new Date(date):null;
+      const tags=[...new Set([...asArray(data.get('tags')),...asArray(data.get('gallery_tags'))])];
+      const scope=data.get('draft')?'草稿':data.get('gallery_only')?'仅画廊':'首页';
+      return h('div',{className:'mt-note'},
+        h('div',{className:'mt-note-head'},h('strong',null,'实时预览'),h('span',null,scope)),
+        h('article',null,
+          cover ? h('img',{src:cover,key:cover,alt:'作品封面',referrerPolicy:'no-referrer',
+            onError:e=>{if(e.target.getAttribute('src')!==src)e.target.src=src}}):
+          !data.get('body') && h('div',{className:'mt-placeholder'},
+            h('svg',{width:38,height:38,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.3,strokeLinejoin:'round'},
+              h('path',{d:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5'}),h('circle',{cx:15,cy:8,r:1.4})),
+            h('span',null,'选择封面后，在这里查看效果')),
+          h('div',{className:'mt-note-copy'},
+            h('h1',null,data.get('title')||'未命名笔记'),
+            h('div',{className:'mt-note-meta'},
+              time&&!isNaN(time)&&h('time',null,time.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'})),
+              tags.map(t=>h('span',{key:t},'#'+t))),
+            data.get('description')&&h('p',null,data.get('description')),
+            data.get('body') ? widgetFor('body') : h('p',{className:'mt-empty'},'正文预览'))));
+    }
+  });
+  CMS.registerPreviewStyle('/admin/note-preview.css?v=1');
+  CMS.registerPreviewTemplate('notes',NotePreview);
 
   function catalogue(files) {
     const settings = JSON.parse(files['content/settings.json'] || '{}');
@@ -61,6 +260,7 @@
 
   const key = item => JSON.stringify([item.file, item.src]);
   function thumb(src, w) {
+    if (previews[src]) return previews[src];
     if (/^https?:\/\//i.test(src)) return 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=' + w + '&output=webp&q=80';
     return src;
   }

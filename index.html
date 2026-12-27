@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
   <meta name="description" content="数字画作、笔记与灵感存档">
   <meta name="theme-color" content="#111315">
-  <link rel="preload" as="style" href="/assets/studio.css">
+  <link rel="preload" as="style" href="/assets/studio.css?v=motion1">
   <!-- Asynchronous, self-hosted Markdown rendering. Plain text until both libraries are ready. -->
   <script async src="/assets/vendor/dompurify-3.5.2/purify.min.js"></script>
   <script async src="/assets/vendor/marked-18.4.2/marked.umd.js"></script>
@@ -308,12 +308,6 @@
       animation: shimmer 1.4s ease infinite;
     }
     @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-
-    /* 内容就绪后用淡入收尾，避免「啪」地一下换掉 */
-    .feed.is-ready > * { animation: fadeUp 0.32s ease both; }
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    /* 从缓存恢复的内容不做动画，否则每次打开都在跳 */
-    .feed.from-cache > * { animation: none; }
 
     /* ============ 作品放大 / 看大图 ============ */
     /* 卡片放大：真元素就地放大，文字依然可选可读，不是截图式的假预览 */
@@ -972,7 +966,7 @@
       header { margin-bottom: 26px; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/studio.css">
+  <link rel="stylesheet" href="/assets/studio.css?v=motion1">
   <script src="/assets/reel.js"></script>
 </head>
 <body>
@@ -1749,7 +1743,7 @@
       const centerDelta = (nextRect.height - baseH) / 2;
       const target = nextRect.top + window.scrollY - centerDelta - 48;
       if (Math.abs(window.scrollY - target) > 10) {
-        window.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+        window.scrollTo({ top: Math.max(0, target), behavior: reducedMotion() ? 'instant' : 'smooth' });
       }
 
       document.body.classList.add('zoom-locked');
@@ -1795,6 +1789,7 @@
       };
 
       lb.hidden = false;
+      syncCarouselClock();
       requestAnimationFrame(() => lb.classList.add('show'));
       document.body.classList.add('zoom-locked');
     }
@@ -1808,6 +1803,7 @@
       const done = () => {
         if (lb.classList.contains('show')) return;
         lb.hidden = true;
+        syncCarouselClock();
         img.removeAttribute('src');
         img.onload = null;
         img.onerror = null;
@@ -2859,7 +2855,17 @@
         btn.setAttribute('aria-pressed', String(tag === activeTag));
         btn.onclick = () => {
           const keyboard = btn.matches(':focus-visible');
+          if (tag === activeTag) return;
           onChange(tag);
+          // 只给新筛选结果的前四张卡片加短入场，不在每次网络刷新后重复播。
+          if (!IS_DESIGNER && !reducedMotion()) {
+            $('feed').querySelectorAll('article:nth-child(-n+4)').forEach((card, index) => {
+              card.animate?.([
+                { opacity: .15, translate: '0 8px' },
+                { opacity: 1, translate: '0 0' }
+              ], { duration: 280, delay: index * 35, fill: 'backwards', easing: 'ease-out' });
+            });
+          }
           if (keyboard) toolbar.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
         };
         toolbar.appendChild(btn);
@@ -2944,8 +2950,9 @@
     const carouselState = {
       slides: [],
       index: 0,
-      timer: null,
+      clock: null,
       paused: false,
+      offscreen: false,
       signature: '',    // 内容指纹：没变就不重建 DOM，免得把看到一半的轮播打回第一张
       bound: false,
       cfg: null,
@@ -2986,7 +2993,14 @@
     function showCarouselSlide(i, userAction) {
       const n = carouselState.slides.length;
       if (!n) return;
+      const previous = carouselState.index;
       carouselState.index = ((i % n) + n) % n;
+      if (previous !== carouselState.index && !IS_DESIGNER && !reducedMotion()) {
+        $('frameNumber').animate?.([
+          { opacity: .25, transform: 'translateY(5px)' },
+          { opacity: 1, transform: 'translateY(0)' }
+        ], { duration: 230, easing: 'ease-out' });
+      }
       $('frameNumber').textContent = String(carouselState.index + 1).padStart(2,'0');
       $('frameTotal').textContent = String(n).padStart(2,'0');
       applyCarouselLayout();
@@ -2999,8 +3013,7 @@
           d.setAttribute('aria-selected', on ? 'true' : 'false');
         });
       }
-      // 手动翻页后重新计时，免得刚点完就被自动播放抢走
-      if (userAction && !carouselState.paused) startCarouselAutoplay();
+      if (userAction || previous !== carouselState.index) startCarouselAutoplay();
     }
 
     /**
@@ -3083,26 +3096,43 @@
       warmNearbySlides();
     }
 
+    // 进度条和切图共用同一时间轴，暂停时保留已播放的时间。
     function stopCarouselAutoplay() {
-      if (carouselState.timer) {
-        clearInterval(carouselState.timer);
-        carouselState.timer = null;
+      carouselState.clock?.cancel();
+      carouselState.clock = null;
+    }
+
+    function syncCarouselClock() {
+      const { clock, paused, dragging, hold, offscreen } = carouselState;
+      if (!clock) return;
+      if (paused || dragging || hold || offscreen || document.hidden || !$('lightbox').hidden) {
+        clock.pause();
+      } else {
+        clock.play();
       }
     }
 
     function startCarouselAutoplay() {
       stopCarouselAutoplay();
       const cfg = carouselState.cfg || DEFAULT_CAROUSEL;
-      if (cfg.autoplay === false) return;
-      if (carouselState.slides.length < 2) return;   // 只有一张就不用播
-      if (reducedMotion()) return;                   // 系统设了「减少动态效果」就尊重它
-      const sec = Math.max(CAROUSEL_MIN_INTERVAL, num(cfg.interval, 5) || 5);
-      carouselState.timer = setInterval(() => {
-        if (!$('lightbox').hidden || carouselState.paused || carouselState.hold || $('carouselTrack').contains(document.activeElement)) return;
-        if (carouselState.dragging) return;          // 手正按着，别抢
-        if (document.hidden) return;                 // 切到别的标签页时先停
-        showCarouselSlide(carouselState.index + 1);
-      }, sec * 1000);
+      const disabled = !Element.prototype.animate || cfg.autoplay === false || carouselState.slides.length < 2 || reducedMotion();
+      $('playToggle').hidden = disabled;
+      if (disabled) return;
+
+      const bar = $('carouselDots').querySelector('.active .slide-progress');
+      if (!bar) return;
+      const duration = Math.max(CAROUSEL_MIN_INTERVAL, num(cfg.interval, 5) || 5) * 1000;
+      const clock = bar.animate(
+        [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+        { duration, fill: 'both' }
+      );
+      carouselState.clock = clock;
+      clock.onfinish = () => {
+        if (carouselState.clock === clock && clock.playState === 'finished') {
+          showCarouselSlide(carouselState.index + 1);
+        }
+      };
+      syncCarouselClock();
     }
 
     // Keep the first three requests ahead of off-screen artwork.
@@ -3211,6 +3241,10 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'carousel-dot';
+        const bar = document.createElement('span');
+        bar.className = 'slide-progress';
+        bar.setAttribute('aria-hidden', 'true');
+        b.appendChild(bar);
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-label', '第 ' + (k + 1) + ' 张');
         const prepare = () => loadVisibleSlide(track.children[k], 'high');
@@ -3288,7 +3322,6 @@
       }
 
       const single = slides.length < 2;
-      $('playToggle').hidden = single || reducedMotion() || c.autoplay === false;
       $('carouselDots').hidden = single;
       $('carouselPrev').hidden = single;
       $('carouselNext').hidden = single;
@@ -3311,7 +3344,7 @@
         carouselState.hold = !carouselState.hold;
         this.textContent = carouselState.hold ? '▶' : 'Ⅱ';
         this.setAttribute('aria-label', carouselState.hold ? '继续轮播' : '暂停轮播');
-        if (!carouselState.hold) startCarouselAutoplay();
+        syncCarouselClock();
       };
 
       $('carouselPrev').addEventListener('click', (e) => {
@@ -3363,21 +3396,20 @@
         }
       });
 
-      // 鼠标移上去 / 键盘聚焦时暂停，走开再继续
-      /* ⚠️ 「继续」不能只把 paused 置回 false：拖拽激活时会 stopCarouselAutoplay() 把定时器清掉，
-         而拖拽必然伴随 mouseenter（paused=true），于是 endDrag 里那句「不暂停就重启」永远不成立
-         → 只要拖过一次，自动播放就再也不回来了。所以恢复播放时顺手确保定时器在
-         （startCarouselAutoplay 自己会先 stop，重复调用是幂等的）。 */
-      const resumeCarousel = () => {
-        carouselState.paused = false;
-        if (!carouselState.timer) startCarouselAutoplay();
-      };
-      section.addEventListener('mouseenter', () => { carouselState.paused = true; });
-      section.addEventListener('mouseleave', resumeCarousel);
-      section.addEventListener('focusin', () => { carouselState.paused = true; });
-      section.addEventListener('focusout', (e) => {
-        if (!section.contains(e.relatedTarget)) resumeCarousel();
+      // 触屏点击不会留下模拟的鼠标悬停状态。键盘焦点与鼠标离开分开判断。
+      let hovering = false;
+      function syncInteraction() {
+        carouselState.paused = hovering || !!section.querySelector(':focus-visible:not(#playToggle)');
+        syncCarouselClock();
+      }
+      section.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') { hovering = true; syncInteraction(); }
       });
+      section.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse') { hovering = false; syncInteraction(); }
+      });
+      section.addEventListener('focusin', syncInteraction);
+      section.addEventListener('focusout', () => queueMicrotask(syncInteraction));
 
       // 鼠标仍然拖到阈值自动翻页。触屏松手时结合距离和速度判断，可中途撤回。
       const track = $('carouselTrack');
@@ -3417,7 +3449,7 @@
           if (dist <= Math.abs(dy) * (drag.touch ? 1.2 : 1)) { drag = null; return; }
           drag.active = true;
           carouselState.dragging = true;
-          stopCarouselAutoplay();
+          syncCarouselClock();
           viewport.classList.add('is-dragging');
           drag.el.classList.add('is-dragging-card');
           try { viewport.setPointerCapture(drag.id); } catch {}
@@ -3460,7 +3492,7 @@
             showCarouselSlide(carouselState.index - Math.sign(dx));
           }
         }
-        if (!carouselState.paused) startCarouselAutoplay();
+        syncCarouselClock();
       }
       viewport.addEventListener('pointerup', endDrag);
       viewport.addEventListener('pointercancel', endDrag);
@@ -3486,10 +3518,14 @@
         window.addEventListener('resize', relayout);
       }
 
-      // 切回本标签页时重新对齐计时（后台标签里定时器会被浏览器节流）
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && carouselState.slides.length > 1) startCarouselAutoplay();
-      });
+      document.addEventListener('visibilitychange', syncCarouselClock);
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', startCarouselAutoplay);
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+          carouselState.offscreen = !entry.isIntersecting;
+          syncCarouselClock();
+        }).observe(section);
+      }
     }
 
     /* ==========================================================
@@ -3657,7 +3693,6 @@
         if (cachedPosts && cachedPosts.length) {
           const renderCached = () => {
             renderPosts(visible, cs, activeTag);
-            feed.classList.add('from-cache');
             renderTagBar(visible, cs, activeTag, (tag) => { activeTag = tag; renderCached(); });
           };
           renderCached();
@@ -3703,7 +3738,6 @@
           if (activeTag !== '全部' && !feedPosts.some(p => p.tags.includes(activeTag))) activeTag = '全部';
           const render = () => {
             renderPosts(feedPosts, settings, activeTag);
-            feed.classList.remove('from-cache');
             renderTagBar(feedPosts, settings, activeTag, (tag) => { activeTag = tag; render(); });
             if (IS_DESIGNER) postToParent({ type: 'designer:rendered' });
           };
@@ -3743,7 +3777,6 @@
       }
 
       if ($('carousel').hasAttribute('aria-busy')) renderCarousel(null, DEFAULT_CAROUSEL);
-      feed.classList.add('is-ready');
 
       // marked / DOMPurify 若还没到位，等它们回来再补渲染一次（自动，无需刷新）
       retryRenderWhenLibsReady();

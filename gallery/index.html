@@ -278,7 +278,7 @@
          不加 aspect-ratio / object-fit，保持原始纵横比。 */
       height: auto;
       background: var(--skeleton-a);
-      transition: opacity 0.35s ease;
+      transition: opacity .24s ease, transform .32s cubic-bezier(.2,.75,.25,1);
     }
     /* 图没加载出来前先用 3:4 的骨架高度占位（加载完按真实比例展开），
        避免列高剧烈跳动；配合 .tile.is-loading 的扫光动画构成骨架屏 */
@@ -385,7 +385,7 @@
       box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
       -webkit-backdrop-filter: blur(20px) saturate(140%);
       backdrop-filter: blur(20px) saturate(140%);
-      transform: scale(0.97);
+      transform: translateY(10px) scale(.986);
       transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
     .sheet.show .sheet-panel { transform: scale(1); }
@@ -765,7 +765,25 @@
       .home-mark { font-size:0; gap:0 }
       .topbar { gap:6px }
     }
-    @media(prefers-reduced-motion:reduce) { .pin-caption,.tile-save,.swatch,.more-like img { transition:none } }
+    @media (prefers-reduced-motion: no-preference) {
+      .tile-img[data-state="loading"] { transform:scale(1.025) }
+      @starting-style {
+        .tile-img[data-state="ok"][loading="eager"] { opacity:.3; transform:scale(1.025) }
+      }
+      .pin-caption { transform:translateY(6px); transition:opacity .18s, transform .22s ease-out }
+      .tile:is(:hover,:focus-within) .pin-caption { transform:none }
+      .tool { transition:transform .16s ease, background-color .18s, color .18s }
+      .tool:active:not(:disabled) { transform:scale(.96) }
+      #galleryTip { animation:tip-enter .18s ease-out }
+      @keyframes tip-enter { from { opacity:0; transform:translate(-50%,6px) } }
+      @media (hover:hover) and (pointer:fine) {
+        .pin-open:hover .tile-img[data-state="ok"] { transform:scale(1.025) }
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .pin-caption,.tile-save,.swatch,.more-like img,.sheet-media img { transition:none }
+      .more-like button:hover img,.sheet-close:active { transform:none }
+    }
 
 
   </style>
@@ -1121,7 +1139,22 @@
   "https://cloudflare-imgbed-bnw.pages.dev/file/1798085145933_26.2.16.webp": "/assets/images/preview/2122d94fd0f80284a1b5.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1798085270291_26.1.29.webp": "/assets/images/preview/6c98a5410577c8c9e11a.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1798085319681_26.2.2.webp": "/assets/images/preview/202bc2ad282e1fb9a01a.webp",
-  "https://cloudflare-imgbed-bnw.pages.dev/file/1798085438855_26.6.21摸鱼泳装.webp": "/assets/images/preview/6aca32a54c2d57b6d3a1.webp"
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798085438855_26.6.21摸鱼泳装.webp": "/assets/images/preview/6aca32a54c2d57b6d3a1.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798087885638_26.1.18.webp": "/assets/images/preview/f3ecb5d454ba1017fa41.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798087974340_26.1.1.webp": "/assets/images/preview/e51c584c413029f6a31d.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798088025353_26.9.1.webp": "/assets/images/preview/022da92f203d017fbd38.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798088339418_夏语oc3.webp": "/assets/images/preview/497f6362b04a1debdb25.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798088470561_珊比14.webp": "/assets/images/preview/30f606de61323e86b410.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798088526158_1.webp": "/assets/images/preview/b618d26eab8f9f787988.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798088629681_26.11.2.webp": "/assets/images/preview/3751bb6fed11f7285d87.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798088688277_沙滩.webp": "/assets/images/preview/a2e8c310c295ffcec3bd.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798096717845_26.6.1.webp": "/assets/images/preview/83103a1e87258686e76d.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798096780351_26.5.20Eve兔兔.webp": "/assets/images/preview/355c11ead974a038c7a3.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798096844413_26.3.22.webp": "/assets/images/preview/2865244773a5b87393ac.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798096986360_26.5.14.webp": "/assets/images/preview/76562f2d6a368a82971d.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798097032658_26.6.16.webp": "/assets/images/preview/3a9d6abf5ebaea871960.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798097328350_26.6.11.webp": "/assets/images/preview/f564ee2fd5f7549e0626.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798098242953_构成1.webp": "/assets/images/preview/9629563b73d5285062fd.webp"
 }; // generated previews
     const IMG_PROXY = 'https://wsrv.nl/?url=';
 
@@ -1603,6 +1636,7 @@
     let sheetItems = null, activeArt = null, toastTimer, colorVersion = 0;
     const heart = '<svg class="ico heart" viewBox="0 0 24 24" aria-hidden="true"><use href="#heartPath"/></svg>';
     const paletteCache = new Map();
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     function notify(message) {
       clearTimeout(toastTimer);
       $('galleryTip').textContent = message;
@@ -1628,7 +1662,7 @@
       $('savedCount').textContent = allItems.filter(it => saved.has(it.filename)).length;
       $('favorites').setAttribute('aria-pressed',String(savedOnly));
     }
-    function toggleSave(it) {
+    function toggleSave(it, button) {
       if (!it) return;
       const add = !saved.has(it.filename);
       if (add) saved.add(it.filename);
@@ -1643,6 +1677,11 @@
         const i = visibleItems().indexOf(it);
         const btn = $('galleryHost').querySelector('[data-save="'+i+'"]');
         if (btn) savedButton(btn,it);
+      }
+      if (add && !reduceMotion.matches) {
+        button?.querySelector('.heart')?.animate?.([
+          {transform:'scale(.85)'}, {transform:'scale(1.2)', offset:.4}, {transform:'scale(1)'}
+        ], {duration:250, easing:'ease-out'});
       }
       notify(message);
     }
@@ -1920,6 +1959,7 @@
     function openSheet(idx) {
       const items = sheetItems || visibleItems();
       if (!items[idx]) return;
+      const direction = sheetItems ? Math.sign(idx - currentIndex) : 0;
       if (!sheetItems) lastFocus = document.activeElement;
       currentIndex = idx;
       sheetItems = items;
@@ -1950,7 +1990,15 @@
       msg.hidden = true;
       const preview = localPreviews[it.cover];
       const full = new Image();
-      img.onload = () => media.classList.remove('is-loading');
+      img.onload = () => {
+        // Only animate the first successful image, never the later full-size replacement.
+        if (!media.classList.contains('is-loading')) return;
+        media.classList.remove('is-loading');
+        if (direction && !reduceMotion.matches) {
+          img.animate?.([{transform:'translateX(' + (direction * 14) + 'px)'}, {transform:'none'}],
+            {duration:220, easing:'cubic-bezier(.2,.75,.25,1)'});
+        }
+      };
       img.onerror = () => {
         if (img.getAttribute('src') === preview) return;
         media.classList.remove('is-loading');
@@ -2012,7 +2060,7 @@
       pushSheetHistory(it);   // 只在「从关到开」这一次入栈，左右切换不重复入栈
       sheet.hidden = false;
       // 强制一次 reflow，保证 transition 从初始态开始（否则会是瞬开）
-      void sheet.offsetWidth;
+      if (!sheet.classList.contains('show') && !reduceMotion.matches) void sheet.offsetWidth;
       sheet.classList.add('show');
       document.body.classList.add('sheet-locked');
 
@@ -2041,10 +2089,17 @@
       };
       // 等淡出动画结束再真正隐藏；同时留一个兜底定时器，
       // 万一 transitionend 不触发（元素被隐藏等），也能收尾。
-      let done = false;
-      const once = () => { if (done) return; done = true; finish(); };
-      sheet.addEventListener('transitionend', once, { once: true });
-      setTimeout(once, 320);
+      if (reduceMotion.matches) finish();
+      else {
+        const onFade = e => {
+          if (e && (e.target !== sheet || e.propertyName !== 'opacity')) return;
+          sheet.removeEventListener('transitionend', onFade);
+          clearTimeout(timer);
+          finish();
+        };
+        const timer = setTimeout(onFade, 320);
+        sheet.addEventListener('transitionend', onFade);
+      }
 
       if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === 'function') {
         lastFocus.focus({ preventScroll: true });
@@ -2124,7 +2179,8 @@
       const tile = e.target.closest('.tile');
       if (!tile) return;
       const idx = parseInt(tile.dataset.idx, 10);
-      if (e.target.closest('[data-save]')) toggleSave(visibleItems()[idx]);
+      const save = e.target.closest('[data-save]');
+      if (save) toggleSave(visibleItems()[idx], save);
       else if (!isNaN(idx)) openSheet(idx);
     });
 
@@ -2151,7 +2207,7 @@
       if (allItems.length) renderGallery();
     };
     $('surprise').onclick = $('shuffleAgain').onclick = surprise;
-    $('saveArt').onclick = () => toggleSave(activeArt);
+    $('saveArt').onclick = e => toggleSave(activeArt, e.currentTarget);
     $('copyLink').onclick = () => copyText(artURL(activeArt),'已复制作品链接');
 
     // 筛选
@@ -2172,7 +2228,7 @@
       renderFilters();
       renderGallery();
       // 滚回顶部让主人看到筛选结果
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'instant' : 'smooth' });
     });
 
     $('sheetClose').addEventListener('click', closeSheet);

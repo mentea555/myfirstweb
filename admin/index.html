@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Menteaの小站</title>
+  <title>Mentea Studio · 内容管理</title>
   <!-- 网站图标（与主站同一套） -->
   <link rel="icon" href="/assets/icons/favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png" />
@@ -25,7 +25,7 @@
   -->
   <link rel="preload" as="script" href="/admin/imgbed-media.js" />
   <link rel="preload" as="script" href="/admin/tags-widget.js?v=gallerytags2" />
-  <link rel="preload" as="script" href="/admin/studio.js?v=gallerytags2" />
+  <link rel="preload" as="script" href="/admin/studio.js?v=workbench1" />
   <link rel="preload" as="script" href="/admin/auto-date.js?v=notes1" />
   <link rel="preload" as="script" href="/admin/color-button.js" />
   <style>
@@ -71,7 +71,8 @@
     是个同步小脚本（~2KB），放 head 末尾既不影响启动屏渲染，又能保证顺序。
   -->
   <script src="/admin/boot-cache.js"></script>
-  <link rel="stylesheet" href="/admin/studio.css">
+  <link rel="stylesheet" href="/admin/studio.css?v=workbench1">
+  <link rel="stylesheet" href="/admin/workbench.css?v=1">
   <script src="/assets/reel.js"></script>
 </head>
 <body>
@@ -79,8 +80,8 @@
     <div class="logo">M</div>
     <div class="bar"><i></i></div>
     <div>
-      正在加载内容管理后台...<br />
-      <span id="bootHint">如果 15 秒后还停在这一步，可以点下面的按钮换个线路重试。</span>
+      正在打开 Mentea Studio…<br />
+      <span id="bootHint"></span>
     </div>
     <button id="bootRetry" style="display:none;padding:9px 18px;border:0;border-radius:8px;background:#6366f1;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">
       换线路重试
@@ -157,7 +158,7 @@
          * 查不到实现，后台会直接配置报错。顺序如下：
          *   ① /admin/imgbed-media.js   —— 图床媒体库（media_library.name = imgbed）
          *   ② /admin/tags-widget.js?v=gallerytags2    —— 自定义标签控件（widget: tags）
-         *   ③ /admin/studio.js?v=gallerytags2 —— 图片选择器与快捷入口
+         *   ③ /admin/studio.js?v=workbench1 —— 图片选择器与快捷入口
          *   ④ /admin/auto-date.js      —— 自动日期（不注册任何东西，只监听 DOM 与
          *                                 图床上传事件；放在最后，万一挂了也不影响后台）
          */
@@ -165,7 +166,7 @@
           [
             '/admin/imgbed-media.js',
             '/admin/tags-widget.js?v=gallerytags2',
-            '/admin/studio.js?v=gallerytags2',
+            '/admin/studio.js?v=workbench1',
             '/admin/auto-date.js?v=notes1',
           ],
           start
