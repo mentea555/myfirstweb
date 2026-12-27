@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
   <meta name="description" content="数字画作、笔记与灵感存档">
   <meta name="theme-color" content="#111315">
-  <link rel="preload" as="style" href="/assets/studio.css?v=motion1">
+  <link rel="preload" as="style" href="/assets/studio.css?v=field1">
   <!-- Asynchronous, self-hosted Markdown rendering. Plain text until both libraries are ready. -->
   <script async src="/assets/vendor/dompurify-3.5.2/purify.min.js"></script>
   <script async src="/assets/vendor/marked-18.4.2/marked.umd.js"></script>
@@ -310,28 +310,61 @@
     @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 
     /* ============ 作品放大 / 看大图 ============ */
-    /* 卡片放大：真元素就地放大，文字依然可选可读，不是截图式的假预览 */
-    .post-card.is-zoomed {
-      position: relative;
-      z-index: 70;
-      cursor: zoom-out;
+    /* 预览独立于列表位置。标题栏固定，只有正文区域滚动。 */
+    .zoom-backdrop, .lightbox {
+      margin: auto; width: 100%; height: 100%; height: 100dvh;
+      max-width: none; max-height: none; border: 0; color: var(--text);
     }
     .zoom-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(6, 8, 12, 0.72);
-      backdrop-filter: blur(4px);
-      opacity: 0;
-      transition: opacity 0.22s ease;
-      cursor: zoom-out;
+      position: fixed; inset: 0; padding: 0;
+      background: rgba(6, 8, 12, .72); backdrop-filter: blur(4px); cursor: zoom-out;
     }
-    .zoom-backdrop.show { opacity: 1; }
+    .zoom-backdrop[open] { display: grid; place-items: center; }
+    .zoom-backdrop::backdrop, .lightbox::backdrop { background: transparent; }
+    .zoom-paper {
+      width: min(720px, 93vw); max-height: 89vh; max-height: min(90dvh, 100dvh - 28px);
+      display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      box-shadow: 0 20px 80px #0006; cursor: auto; text-align: left;
+    }
+    .zoom-heading {
+      display: flex; align-items: flex-start; gap: 16px; justify-content: space-between;
+      padding: 18px 22px 15px; border-bottom: 1px solid var(--card-border);
+    }
+    .zoom-heading .post-title {
+      margin: 0; padding: 3px 0 0; font-size: clamp(18px, 2vw, 24px);
+      max-height: 21dvh; overflow: auto; overflow-wrap: anywhere;
+    }
+    .zoom-close {
+      cursor: pointer; flex: none; width: 40px; height: 40px;
+      border: 1px solid var(--card-border); background: transparent;
+      color: var(--text-strong); font: 24px/1 Arial;
+    }
+    .zoom-close:hover { background: var(--chip-bg); color: var(--signal); }
+    .zoom-content { overflow: auto; min-width: 0; overscroll-behavior: contain; padding: 16px 22px 20px; }
+    .zoom-content .post-cover, .zoom-content .post-body img {
+      max-height: 48vh; max-height: min(49dvh, 450px); object-fit: contain;
+    }
+    .zoom-content .post-body > :last-child { margin-bottom: 0; }
+    .zoom-content .post-body h2 { font-size: 1.2rem; }
+    .zoom-content .post-tag { color: var(--text-dim); background: none; padding: 0; border: 0; }
+    .zoom-content .post-body img { cursor: zoom-in; }
     body.zoom-locked { overflow: hidden; }
+    @media(max-width: 600px), (max-height: 520px) {
+      .zoom-paper { max-height: calc(100dvh - 28px); }
+      .zoom-heading { align-items: center; padding: 10px 12px 10px 16px; }
+      .zoom-content { padding: 12px 16px 16px; }
+      .zoom-content .post-meta { margin-bottom: 12px; }
+    }
+    @media(prefers-reduced-motion: no-preference) {
+      .zoom-backdrop[open] .zoom-paper { animation: note-in .19s ease-out; }
+      @keyframes note-in { from { opacity: .3; transform: translateY(8px); } }
+    }
 
     /* 封面点击看大图 */
     .post-cover-wrapper { cursor: zoom-in; }
 
+    .lightbox:not([open]) { display: none; }
     .lightbox {
       position: fixed;
       inset: 0;
@@ -966,10 +999,17 @@
       header { margin-bottom: 26px; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/studio.css?v=motion1">
+  <link rel="stylesheet" href="/assets/studio.css?v=field1">
   <script src="/assets/reel.js"></script>
+  <script defer src="/assets/scroll-scene.js?v=1"></script>
 </head>
 <body>
+  <div id="scrollScene" aria-hidden="true">
+    <div class="field-amber"></div><div class="field-blue"></div><div class="field-violet"></div>
+    <div class="field-map"></div><div class="field-grid"></div><div class="field-scan"></div>
+    <canvas id="marginType" width="480" height="96"></canvas>
+    <div class="field-ruler"><i></i></div>
+  </div>
 
   <div class="container" id="blocks">
     <div id="announce" class="announce block" data-block="announce" hidden></div>
@@ -1088,12 +1128,20 @@
   </div>
 
   <!-- 作品放大 / 看大图：点其他区域即返回 -->
-  <div id="zoomBackdrop" class="zoom-backdrop" hidden></div>
-  <div id="lightbox" class="lightbox" hidden>
+  <dialog id="zoomBackdrop" class="zoom-backdrop" aria-labelledby="zoomTitle">
+    <article class="zoom-paper">
+      <div class="zoom-heading">
+        <h2 id="zoomTitle" class="post-title"></h2>
+        <button type="button" class="zoom-close" id="zoomClose" autofocus aria-label="关闭预览">×</button>
+      </div>
+      <div class="zoom-content" id="zoomContent" tabindex="0" aria-label="笔记内容"></div>
+    </article>
+  </dialog>
+  <dialog id="lightbox" class="lightbox" aria-label="查看大图" hidden>
     <img id="lightboxImg" alt="">
     <div class="lb-msg" id="lightboxMsg" hidden></div>
     <div class="lb-hint">点击任意空白处返回 · Esc 也可退出</div>
-  </div>
+  </dialog>
 
   <!-- 悬浮快捷按钮：position:fixed，滚动时固定挂在右上角不动。
        内容由 applyFloatButtons() 按 settings.json 的配置填充。 -->
@@ -1469,11 +1517,11 @@
        --------------------------------------------- */
     const localPreviews = {
   "https://cloudflare-imgbed-bnw.pages.dev/file/1789703051377_26.5.29桃金娘.png": "/assets/images/preview/4c4de99f8b1334b28218.webp",
-  "https://cloudflare-imgbed-bnw.pages.dev/file/1791296623006_安可大头贴贴.webp": "/assets/images/preview/d33cb03d84af217497cd.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1793205308522_生日改背景2.webp": "/assets/images/preview/0fb7a51aa1240aed0a11.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1793205469263_草神改背景2.webp": "/assets/images/preview/547d75bf7e926e255cc8.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1795863203130_odpc赛图3.webp": "/assets/images/preview/bc41c6558263cb560a8f.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1795863252321_灵梦9.webp": "/assets/images/preview/9aab571f3e3fdf5553f4.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1795863306917_三小只3.webp": "/assets/images/preview/c1f375f58b86ec031c0c.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1797053884976_首图.webp": "/assets/images/preview/0d897cb828debc3991fb.webp"
 }; // generated previews
     const IMG_PROXY = 'https://wsrv.nl/?url=';
@@ -1539,36 +1587,6 @@
         img.dataset.thumbDone = '1';
         img.dataset.full = full;                                     // 看大图 / 放大时换回它
         img.setAttribute('src', thumb);
-      });
-    }
-
-    /* 就地放大 / 灯箱要的是清晰度：把缩图临时换回原图（预加载好再换，避免闪白）。
-       收回时再换回缩图（缩图已在缓存里，瞬间）。 */
-    function swapCoverQuality(scope, useFull) {
-      if (!scope) return;
-      scope.querySelectorAll('img[data-full]').forEach((img) => {
-        const full = img.dataset.full;
-        const thumb = img.dataset.thumbSrc || img.getAttribute('src');
-        if (!full) return;
-        if (!img.dataset.thumbSrc && useFull) img.dataset.thumbSrc = thumb;
-        const want = useFull ? full : (img.dataset.thumbSrc || thumb);
-        if (img.getAttribute('src') === want) return;
-        /* 收回：换回缩图，立刻换就行（缩图本来就在缓存里） */
-        if (!useFull) { img.setAttribute('src', want); return; }
-        /* 放大：原图直连与代理**赛跑**，谁先载完用谁：
-           直连通常更快；但图床在部分网络直连不可达（如 i.ibb.co），等超时要几十秒。
-           两条路拿到的都是原图字节，不损画质。都失败就维持缩图不动（别把能看的换成破图）。 */
-        let picked = false;
-        const pick = (u) => { if (!picked) { picked = true; img.setAttribute('src', u); } };
-        const a = new Image();
-        a.onload = () => pick(full);
-        a.src = full;
-        if (proxiableImage(full) && !/^https?:\/\/wsrv\.nl\//i.test(full)) {
-          const pu = proxiedImageUrl(full);
-          const b = new Image();
-          b.onload = () => pick(pu);
-          b.src = pu;
-        }
       });
     }
 
@@ -1688,68 +1706,37 @@
     /* ==========================================================
        作品放大 / 看大图
        两种粒度：
-         · 点卡片空白处 → 卡片升到最前放大，文字仍可读可选
+         · 点卡片空白处 → 居中打开可滚动的笔记预览
          · 点封面图      → 图片全屏看大图
        关闭统一规则：点放大区域以外的任何地方、按 Esc。
        ========================================================== */
-    let zoomState = null;         // { card, backdrop }
+    function syncViewerLock() {
+      document.body.classList.toggle('zoom-locked', $('zoomBackdrop').open || $('lightbox').open);
+      syncCarouselClock();
+    }
 
     function closeZoom() {
-      if (zoomState) {
-        const card = zoomState.card;
-        card.classList.remove('is-zoomed');
-        card.style.transform = '';
-        card.style.transformOrigin = '';
-        card.style.transition = '';
-        zoomState.backdrop.classList.remove('show');
-        zoomState.backdrop.hidden = true;
-        zoomState = null;
-        swapCoverQuality(card, false);      // 收回后换回缩图（缩图已缓存，瞬间）
-      }
-      document.body.classList.remove('zoom-locked');
+      $('zoomBackdrop').close();
+      $('zoomContent').replaceChildren();
+      syncViewerLock();
     }
 
     function openZoom(card) {
-      closeZoom();
-
-      const backdrop = $('zoomBackdrop');
-      backdrop.hidden = false;
-      // 下一帧再加 class，保证 transition 能跑起来
-      requestAnimationFrame(() => backdrop.classList.add('show'));
-
-      // 关键：必须在加 is-zoomed、改 width 之前量尺寸，
-      // 否则量到的是「已经被改过」的盒子，算出来的比例恒等于 1（等于没放大）。
-      const rect = card.getBoundingClientRect();
-      const baseW = rect.width;
-      const baseH = rect.height;
-
-      const viewportW = Math.min(window.innerWidth - 48, 1100);
-      const viewportH = window.innerHeight - 96;
-
-      // 分别在横向、纵向能放大的倍数里取小的那个，保证放大后仍完整可见；
-      // 上限 1.5 倍是经验值 —— 再大就会糊掉文字排版，也失去「看到更多」的意义。
-      const byWidth = viewportW / Math.max(baseW, 1);
-      const byHeight = viewportH / Math.max(baseH, 1);
-      let scale = Math.min(1.5, byWidth, byHeight);
-      if (!isFinite(scale) || scale < 1.08) scale = 1.08;   // 兜底：至少放大一点点，让点击有反馈
-
-      card.classList.add('is-zoomed');
-      card.style.transformOrigin = 'center center';
-      card.style.transform = `scale(${scale})`;
-      card.style.transition = 'transform 0.22s ease';
-
-      // 放大后卡片会超出原本占位，滚动到它居中的位置
-      const nextRect = card.getBoundingClientRect();
-      const centerDelta = (nextRect.height - baseH) / 2;
-      const target = nextRect.top + window.scrollY - centerDelta - 48;
-      if (Math.abs(window.scrollY - target) > 10) {
-        window.scrollTo({ top: Math.max(0, target), behavior: reducedMotion() ? 'instant' : 'smooth' });
-      }
-
-      document.body.classList.add('zoom-locked');
-      zoomState = { card, backdrop, scale };
-      // 放大后卡片变大约 1.5 倍，缩图会糊 —— 换成原图（先预载再换，不闪白）
-      swapCoverQuality(card, true);
+      const dialog = $('zoomBackdrop');
+      const contents = $('zoomContent');
+      $('zoomTitle').textContent = card.querySelector('.post-title').textContent;
+      // 复用已加载的缩图，不挪动列表卡片，打开大图时才请求原图。
+      contents.replaceChildren(...Array.from(card.children)
+        .filter(el => !el.matches('.post-title,.pin'))
+        .map(el => el.cloneNode(true)));
+      contents.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+      contents.querySelectorAll('img').forEach(img => {
+        delete img.dataset.imgGuard;
+        makeImageResilient(img);
+      });
+      dialog.showModal();
+      $('zoomTitle').scrollTop = contents.scrollTop = 0;
+      syncViewerLock();
     }
 
     function openLightbox(src, alt) {
@@ -1789,90 +1776,48 @@
       };
 
       lb.hidden = false;
-      syncCarouselClock();
-      requestAnimationFrame(() => lb.classList.add('show'));
-      document.body.classList.add('zoom-locked');
+      if (!lb.open) lb.showModal();
+      syncViewerLock();
+      requestAnimationFrame(() => { if (lb.open) lb.classList.add('show'); });
     }
 
     function closeLightbox() {
       const lb = $('lightbox');
-      if (!lb.classList.contains('show')) return;
+      if (!lb.open) return;
       lb.classList.remove('show');
+      lb.close();
+      lb.hidden = true;
       const img = $('lightboxImg');
-      img.previewLoader = null;
-      const done = () => {
-        if (lb.classList.contains('show')) return;
-        lb.hidden = true;
-        syncCarouselClock();
-        img.removeAttribute('src');
-        img.onload = null;
-        img.onerror = null;
-        img.dataset.state = '';
-        $('lightboxMsg').hidden = true;
-      };
-      setTimeout(done, 240);
-      document.body.classList.remove('zoom-locked');
+      img.previewLoader = img.onload = img.onerror = null;
+      img.removeAttribute('src');
+      img.dataset.state = '';
+      $('lightboxMsg').hidden = true;
+      syncViewerLock();
     }
 
     function setupZoom() {
-      const feed = $('feed');
-
-      // 卡片视图 vs 大图视图：点封面走大图，点卡片其他位置走放大
-      feed.addEventListener('click', (e) => {
-        if (IS_DESIGNER) return;                    // 编辑器画布里不启用，免得干扰拖拽
-
+      $('feed').addEventListener('click', (e) => {
+        if (IS_DESIGNER || e.target.closest('a,button')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && e.currentTarget.contains(selection.anchorNode)) return;
         const cover = e.target.closest('.post-cover');
-        if (cover && cover.getAttribute('src')) {
-          e.stopPropagation();
-          // 灯箱要看原图（页面上那张 src 是缩图，原图地址记在 data-full）
-          openLightbox(cover.dataset.full || cover.getAttribute('src'), cover.getAttribute('alt') || '');
-          return;
-        }
-
         const card = e.target.closest('.post-card');
-        if (!card) return;
-        // 卡片里的链接照常跳转
-        if (e.target.closest('a')) return;
-
-        if (zoomState && zoomState.card === card) closeZoom();
-        else openZoom(card);
+        if (cover) openLightbox(cover.dataset.full || cover.src, cover.alt);
+        else if (card) openZoom(card);
       });
-
-      // 点放大区域之外 → 返回（覆盖两种放大状态）
-      $('zoomBackdrop').addEventListener('click', closeZoom);
-      document.addEventListener('click', (e) => {
-        if (!zoomState) return;
-        if (zoomState.card.contains(e.target)) return;   // 卡片内部的点击不算「点外面」
-        if (e.target.closest('#lightbox')) return;
-        closeZoom();
+      $('zoomContent').addEventListener('click', (e) => {
+        const img = e.target.closest('img');
+        if (img && !img.closest('a')) openLightbox(img.dataset.full || img.src, img.alt);
       });
-      $('lightbox').addEventListener('click', (e) => {
-        if (e.target.closest('#lightboxImg')) return;    // 点图片本身不关，方便仔细看
-        closeLightbox();
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        if ($('lightbox').classList.contains('show')) { closeLightbox(); return; }
-        if (zoomState) closeZoom();
-      });
-
-      // 窗口尺寸变化时按新宽度重算缩放比例
-      window.addEventListener('resize', () => {
-        if (!zoomState) return;
-        const card = zoomState.card;
-        // 先临时移除缩放再量，否则量到的是缩放后的尺寸
-        card.style.transition = 'none';
-        card.style.transform = '';
-        const rect = card.getBoundingClientRect();
-        const viewportW = Math.min(window.innerWidth - 48, 1100);
-        const viewportH = window.innerHeight - 96;
-        let scale = Math.min(1.5, viewportW / Math.max(rect.width, 1), viewportH / Math.max(rect.height, 1));
-        if (!isFinite(scale) || scale < 1.08) scale = 1.08;
-        card.style.transform = `scale(${scale})`;
-        card.style.transition = 'transform 0.22s ease';
-        zoomState.scale = scale;
-      });
+      $('zoomClose').onclick = closeZoom;
+      // 浏览器只向最上层对话框发送 cancel，退出大图时保留笔记与阅读位置。
+      for (const [id, close] of [['zoomBackdrop', closeZoom], ['lightbox', closeLightbox]]) {
+        const panel = $(id);
+        panel.addEventListener('cancel', e => { e.preventDefault(); close(); });
+        panel.addEventListener('click', e => {
+          if (e.target === panel || e.target === $('lightboxMsg')) close();
+        });
+      }
     }
 
     /* ==========================================================
@@ -2310,6 +2255,12 @@
       }
 
       $('footer').innerHTML = h.footer_text ? md2html(h.footer_text) : '';
+      const sign = document.createElement('canvas');
+      sign.className = 'block-type';
+      sign.setAttribute('aria-hidden', 'true');
+      sign.width = 1080;
+      sign.height = 200;
+      $('footer').prepend(sign);
       guardImages($('footer'));
     }
 
@@ -2821,7 +2772,7 @@
       });
     }
 
-    /* 键盘也能打开/收回放大（回车或空格） */
+    /* 回车或空格打开预览 */
     function setupZoomKeyboard() {
       $('feed').addEventListener('keydown', (e) => {
         if (IS_DESIGNER) return;
@@ -2829,8 +2780,7 @@
         const card = e.target.closest('.post-card');
         if (!card || e.target.closest('a')) return;
         e.preventDefault();
-        if (zoomState && zoomState.card === card) closeZoom();
-        else openZoom(card);
+        openZoom(card);
       });
     }
 
@@ -2847,7 +2797,7 @@
       }
 
       toolbar.hidden = false;
-      toolbar.innerHTML = '<h2 class="updates-heading">最近动态 <span>JOURNAL</span></h2>';
+      toolbar.innerHTML = '<h2 class="updates-heading">最近动态 <span>JOURNAL</span><canvas class="block-type" width="500" height="94" aria-hidden="true"></canvas></h2>';
       ['全部'].concat(tags).forEach((tag) => {
         const btn = document.createElement('button');
         btn.className = 'chip' + (tag === activeTag ? ' active' : '');
@@ -3105,7 +3055,7 @@
     function syncCarouselClock() {
       const { clock, paused, dragging, hold, offscreen } = carouselState;
       if (!clock) return;
-      if (paused || dragging || hold || offscreen || document.hidden || !$('lightbox').hidden) {
+      if (paused || dragging || hold || offscreen || document.hidden || $('zoomBackdrop').open || $('lightbox').open) {
         clock.pause();
       } else {
         clock.play();

@@ -786,6 +786,14 @@
     }
 
 
+    .topbar .atlas-link { border:1px solid var(--card-border); color:var(--text-strong) }
+    .atlas-link .ico { color:var(--accent) }
+    @media (max-width:820px) {
+      .topbar .home-mark span { max-width:max(0px,calc(100vw - 288px)) }
+      .topbar .atlas-link { padding-inline:10px }
+    }
+    @media (max-width:445px) { .topbar .home-mark .brand-suffix {display:none} }
+    @media (max-width:365px) { .topbar .home-mark span {display:none} }
   </style>
 </head>
 <!-- 图墙和顶部工具栏共用同一组页边距 -->
@@ -801,6 +809,9 @@
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <input type="search" aria-label="搜索作品" id="gallerySearch" placeholder="搜索作品、标签或日期" autocomplete="off">
       </label>
+      <a class="tool atlas-link" href="/gallery/atlas/" aria-label="作品星图" title="探索作品星图">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 9 3m-9-2 3 8m2 0 5-5"/><circle cx="5" cy="6" r="2.5"/><circle cx="18.5" cy="10" r="2.5"/><circle cx="11" cy="18" r="2.5"/></svg>星图
+      </a>
       <button class="tool primary-tool" type="button" id="surprise" aria-label="随机一幅" title="随机一幅" disabled>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#shufflePath"/></svg><span class="label">随机一幅</span>
       </button>
@@ -1154,7 +1165,8 @@
   "https://cloudflare-imgbed-bnw.pages.dev/file/1798096986360_26.5.14.webp": "/assets/images/preview/76562f2d6a368a82971d.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1798097032658_26.6.16.webp": "/assets/images/preview/3a9d6abf5ebaea871960.webp",
   "https://cloudflare-imgbed-bnw.pages.dev/file/1798097328350_26.6.11.webp": "/assets/images/preview/f564ee2fd5f7549e0626.webp",
-  "https://cloudflare-imgbed-bnw.pages.dev/file/1798098242953_构成1.webp": "/assets/images/preview/9629563b73d5285062fd.webp"
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798098242953_构成1.webp": "/assets/images/preview/9629563b73d5285062fd.webp",
+  "https://cloudflare-imgbed-bnw.pages.dev/file/1798342792892_羊3.webp": "/assets/images/preview/748f3f56890457356715.webp"
 }; // generated previews
     const IMG_PROXY = 'https://wsrv.nl/?url=';
 
@@ -2133,6 +2145,12 @@
 
       applyTokens(l.tokens, s);
       $('siteName').textContent = s.site_title || '';
+      if (s.site_title === 'Mentea Website') {
+        const suffix = document.createElement('span');
+        suffix.className = 'brand-suffix';
+        suffix.textContent = ' Website';
+        $('siteName').replaceChildren('Mentea', suffix);
+      }
 
       // 页面标题 / 副标题 / 空状态文案
       galleryEmptyText = String(g.empty_text || '').trim();
