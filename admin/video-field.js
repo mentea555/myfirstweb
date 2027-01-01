@@ -6,7 +6,7 @@
   const cover = url => posters.get(clean(url)) || '';
   const bytes = n => n < 1048576 ? Math.ceil(n/1024) + ' KB' : (n/1048576).toFixed(1) + ' MB';
   const action = (text,fn,kind='') => h('button',{type:'button',className:'mv-btn '+kind,onClick:fn},text);
-  const initial = () => ({pick:null,step:'',progress:0,message:'',error:'',over:false});
+  const initial = () => ({pick:null,step:'',progress:0,message:'',error:'',over:false,channel:'cfr2',tg:undefined});
 
   // Only change the thumbnail if the author left it empty. The previous post
   // and its image stay intact on failed uploads, cancellations and duplication.
@@ -15,7 +15,7 @@
     const data = entry.get('data'), value = clean(data.get('video'));
     if (!value) return;
     const source = player?.parse(value);
-    if (!source) throw new Error('请填写 MP4、WebM 直链或 B 站视频链接。');
+    if (!source) throw new Error('请填写 MP4、WebM 直链、TelePlay 公开播放链接或 B 站链接。');
     let result = data.set('video',source.kind==='bilibili' ? source.url : value);
     if (!data.get('thumbnail') && cover(value)) result = result.set('thumbnail',cover(value));
     return result;
@@ -42,6 +42,8 @@
       }
     },
     discard() {
+      this.channelCheck?.abort();
+      this.channelCheck = null;
       this.ctl?.abort();
       this.ctl = null;
       this.confirmed = null;
@@ -79,6 +81,12 @@
       }
       this.reset();
       const ctl = this.ctl = new AbortController();
+      const check = this.channelCheck = new AbortController();
+      fetch('/api/video-channels',{signal:check.signal})
+        .then(res=>res.ok ? res.json() : null).catch(()=>null)
+        .then(data=>{
+          if (!check.signal.aborted) this.setState({tg:data?.telegram ?? null});
+        });
       this.setState({step:'正在读取本地视频'});
       upload.inspect(file,ctl.signal).then(info => {
         if (ctl.signal.aborted) return;
@@ -110,17 +118,22 @@
       }
     },
     async send() {
-      const pick = this.state.pick;
+      const {pick,channel,tg} = this.state;
       if (!pick || this.state.step) return;
-      const ctl = this.ctl = new AbortController(), signal = ctl.signal;
-      this.setState({step:'上传至 Cloudflare R2',progress:0,message:'',error:''});
-      if (!this.job) {
-        const name = 'clip-' + Date.now() + '.' + pick.ext;
-        this.job = upload.task(new File([pick.file],name,{type:'video/'+pick.ext}));
+      if (channel==='telegram' && (tg!==true || pick.file.size>upload.telegramLimit)) {
+        this.setState({error:'Telegram 渠道不可用或视频超过 20 MB，请切回 R2。'});
+        return;
       }
+      const ctl = this.ctl = new AbortController(), signal = ctl.signal;
+      const label = channel==='telegram' ? '上传至 Telegram' : '上传至 Cloudflare R2';
+      this.setState({step:label,progress:0,message:'',error:''});
       try {
+        if (!this.job) {
+          const name = 'clip-' + Date.now() + '.' + pick.ext;
+          this.job = upload.task(new File([pick.file],name,{type:'video/'+pick.ext}),channel);
+        }
         const url = await this.job.send(signal,p=>{
-          if (!signal.aborted) this.setState({progress:p,step:p>=1?'正在确认上传':'上传至 Cloudflare R2'});
+          if (!signal.aborted) this.setState({progress:p,step:p>=1?'正在确认上传':label});
         });
         if (signal.aborted) return;
         if (!player.parse(url)) throw new Error('视频地址无效，请检查图床返回的文件名。');
@@ -131,7 +144,7 @@
           const blob = pick.info.blob;
           const file = new File([blob],'poster-'+Date.now()+(blob.type==='image/webp'?'.webp':'.png'),{type:blob.type});
           try {
-            const poster = await upload.task(file).send(signal,()=>{});
+            const poster = await upload.task(file,channel).send(signal,()=>{});
             if (!signal.aborted) {
               posters.set(url,poster);
               message = '已生成封面，可在上方选择图片替换。';
@@ -151,7 +164,10 @@
     },
     render() {
       const {value,forID,onChange} = this.props;
-      const {step,pick,progress,over,message,error} = this.state;
+      const {step,pick,progress,over,message,error,channel,tg} = this.state;
+      const tooBig = pick && pick.file.size > upload.telegramLimit;
+      const tgLabel = tg===true ? (tooBig?'超过 20 MB':'≤ 20 MB') :
+        tg===false ? '未配置' : tg===null ? '未能确认' : '检查中';
       const src = clean(value), media = player?.parse(src);
       const compressed = pick && pick.file !== pick.original;
       const canEncode = pick && !compressed && !this.job && window.MenteaEncode?.available();
@@ -168,7 +184,7 @@
         !step && !pick && h('div',{className:'mv-source'},
           action(h('span',null,h('svg',{viewBox:'0 0 24 24',width:17,height:17,fill:'none',stroke:'currentColor',strokeWidth:1.7,'aria-hidden':true},
             h('path',{d:'M3 5h13v14H3zM16 10l5-3v10l-5-3M6 12h7m-3.5-3.5v7'})),media?'替换视频':'选择视频'),()=>this.picker.click(),'pick'),
-          h('input',{id:forID,type:'text',value:value||'',autoComplete:'off',placeholder:'粘贴视频直链或 B 站链接','aria-label':'视频链接',
+          h('input',{id:forID,type:'text',value:value||'',autoComplete:'off',placeholder:'视频直链、TelePlay 或 B 站链接','aria-label':'视频链接',
             onChange:e=>{this.setState({error:'',message:''});onChange(e.target.value)},
             onBlur:()=>{if(value && value!==src)onChange(src)},
             onKeyDown:e=>{if(e.key==='Enter')e.preventDefault()}}),
@@ -178,6 +194,11 @@
             h('small',null,[length,compressed?'省流版':info.width+' × '+info.height,bytes(pick.file.size)].filter(Boolean).join('  ·  ')))),
         step && h('div',{className:'mv-progress',role:'status'},h('span',null,step+'  '+Math.round(progress*100)+'%'),
           action(this.confirmed?'跳过封面':'取消',this.cancel),h('progress',{max:1,value:progress})),
+        !step && pick && h('div',{className:'mv-channel',role:'group','aria-label':'视频存储'},
+          ...[['cfr2','Cloudflare R2'],['telegram','Telegram · '+tgLabel]].map(([name,label])=>
+            h('button',{key:name,type:'button','aria-pressed':channel===name,
+              disabled:!!this.job || (name==='telegram' && (tg!==true || tooBig)),
+              onClick:()=>this.setState({channel:name,error:''})},label))),
         !step && pick && h('div',{className:'mv-actions'},
           action(this.job?'重试上传':'开始上传',this.send,'strong'),
           canEncode && action('省流压缩',this.compress,'pick'),
@@ -185,8 +206,8 @@
           action('取消',this.reset)),
         !step && h('p',{className:'mv-help'+(error||invalid?' error':''),role:'status'},
           error || message || (pick ? (canEncode ? '本地压缩最长边为 1280 像素，耗时约等于片长。确认后再上传。':'确认后上传，原文件不会被改动。') :
-          invalid ? '请输入 HTTPS 的 MP4、WebM 直链或 B 站完整视频链接（BV 号也可以）。' :
-          media ? (media.kind==='bilibili'?'B 站视频':'视频直链')+' · 点播放才加载' : '可拖入 MP4 / WebM。点播放才加载，添加「视频」标签可收录到画廊。'))
+          invalid ? '支持 HTTPS 视频直链、TelePlay 公开流 /api/stream/s/… 或 BV 号。请勿粘贴机器人密钥。' :
+          media ? (media.kind==='bilibili'?'B 站视频':media.teleplay?'TelePlay 公开流':'视频直链')+' · 点播放才加载' : '可拖入 MP4 / WebM。点播放才加载，添加「视频」标签可收录到画廊。'))
       );
     }
   });

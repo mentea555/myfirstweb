@@ -126,14 +126,22 @@
         media.setAttribute('aria-label', title || '视频');
         const cover = button.querySelector('img');
         if (cover?.naturalWidth) media.poster = cover.src;
-        const light = renditions[source.url];
-        let timer, resume = 0, usingLight = false, triedOriginal = false;
+        const variants = renditions[source.url] || {};
+        const versions = {...variants, original:source.url};
+        let timer, resume = 0;
+        const tried = new Set();
         const status = el('span', 'mt-video-status');
         status.setAttribute('role', 'status');
-        const quality = el('button', 'mt-video-quality');
-        quality.type = 'button';
+        const quality = el('select', 'mt-video-quality');
+        quality.setAttribute('aria-label','视频清晰度');
+        for (const [mode,label] of [['saver','省流'],['light','清晰'],['original','原画']]) {
+          if (!versions[mode]) continue;
+          const option = el('option','',label);
+          option.value = mode;
+          quality.append(option);
+        }
         root.append(status);
-        if (light) root.append(quality);
+        if (quality.options.length > 1) root.append(quality);
         function clearStatus() {
           clearTimeout(timer);
           status.textContent = '';
@@ -146,17 +154,19 @@
               status.textContent = media.currentTime ? '正在缓冲…' : '正在加载…';
           }, 900);
         }
-        function load(lightMode, autoplay) {
+        function load(mode, autoplay) {
           clearStatus();
           resume = media.currentTime || resume;
-          usingLight = lightMode;
-          if (!usingLight) triedOriginal = true;
-          quality.textContent = usingLight ? '流畅 · 切原画' : '原画 · 切流畅';
-          media.src = usingLight ? light : source.url;
+          tried.add(mode);
+          quality.value = mode;
+          media.src = versions[mode];
           if (autoplay) media.play().catch(() => {});
-          else media.load();
+          else media.preload = 'metadata';
         }
-        quality.onclick = () => load(!usingLight, !media.paused);
+        quality.onchange = () => {
+          tried.clear();
+          load(quality.value, !media.paused);
+        };
         media.onwaiting = buffering;
         media.onplaying = media.onpause = media.oncanplay = clearStatus;
         media.onloadedmetadata = () => {
@@ -167,7 +177,8 @@
         media.onerror = () => {
           if (media.parentNode !== root) return;
           clearStatus();
-          if (usingLight && !triedOriginal) return load(false, true);
+          const fallback = Object.keys(versions).find(mode => !tried.has(mode));
+          if (fallback) return load(fallback, true);
           const notice = el('div', 'mt-video-error');
           notice.setAttribute('role', 'status');
           const retry = el('button', 'mt-video-retry', '重试');
@@ -177,7 +188,7 @@
           root.replaceChildren(notice);
           retry.focus({preventScroll:true});
         };
-        load(!!light, true);
+        load(quality.value, true);
       }
       media.focus({preventScroll:true});
     }

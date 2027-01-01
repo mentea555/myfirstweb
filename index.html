@@ -1001,8 +1001,8 @@
     }
   </style>
   <link rel="stylesheet" href="/assets/studio.css?v=field1">
-  <link rel="stylesheet" href="/assets/video.css?v=2">
-  <script src="/assets/video.js?v=2"></script>
+  <link rel="stylesheet" href="/assets/video.css?v=3">
+  <script src="/assets/video.js?v=3"></script>
   <script src="/assets/reel.js?v=visibility1"></script>
   <script defer src="/assets/scroll-scene.js?v=1"></script>
 </head>
@@ -1842,6 +1842,7 @@
       contents.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
       contents.querySelectorAll('img').forEach(img => {
         delete img.dataset.imgGuard;
+        revealImage(img);
         makeImageResilient(img);
       });
       if (noteClips.has(card)) mountClip(contents, noteClips.get(card));
@@ -2809,7 +2810,23 @@
       return posts;
     }
 
+    // Browser lazy loading can start multiple screens of artwork on a cold visit.
+    // Limit journal requests to the viewport, with a short head start while scrolling.
+    function revealImage(img) {
+      if (!img.dataset.delayedSrc) return;
+      img.src = img.dataset.delayedSrc;
+      delete img.dataset.delayedSrc;
+    }
+    const journalImages = window.IntersectionObserver && new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const img = entry.target;
+        journalImages.unobserve(img);
+        revealImage(img);
+      }
+    }, {rootMargin:'90px 0px'});
     function renderPosts(posts, settings, activeTag) {
+      journalImages?.disconnect();
       // 记下渲染输入，供「库晚到后重渲染」复用
       lastPosts = posts;
       lastSettings = settings;
@@ -2873,6 +2890,14 @@
         // 封面和正文里的图片统一挂容错：缩图失败 → 原图直连 → 代理 → 仍失败就摘掉
         applyThumbImages(card, IMG_THUMB_WIDTH);   // 封面 + 正文图片都转 webp 缩图
         guardImages(card);
+        if (journalImages && !IS_DESIGNER) {
+          for (const img of card.querySelectorAll('img[src]')) {
+            img.dataset.delayedSrc = img.getAttribute('src');
+            img.removeAttribute('src');
+            img.fetchPriority = 'low';
+            journalImages.observe(img);
+          }
+        }
         if (video) {
           const poster = post.cover && !/\.(mp4|webm)([?#]|$)/i.test(post.cover)
             ? (localPreviews[post.cover] || post.cover) : '';
@@ -3137,7 +3162,7 @@
         const d = carouselOffset(k);
         const ad = Math.abs(d);
         const far = ad > CAROUSEL_HALF;
-        if (!far) loadVisibleSlide(fig, ad ? 'auto' : 'high');
+        if (!far && !carouselState.deferImages) loadVisibleSlide(fig, ad ? 'auto' : 'high');
         const lv = Math.min(ad, CAROUSEL_SCALE.length - 1);
         /* ⚠️ 薄纱档位在 ±2 就封顶（不再随距离加深）：
            反正 ±3 之外整张都是隐的，让它的纱保持不变，
@@ -3167,7 +3192,8 @@
     function syncCarouselClock() {
       const { clock, paused, dragging, hold, offscreen } = carouselState;
       if (!clock) return;
-      if (paused || dragging || hold || offscreen || document.hidden || $('zoomBackdrop').open || $('lightbox').open) {
+      const watching = Array.from(document.querySelectorAll('.mt-video video')).some(v => !v.paused);
+      if (paused || dragging || hold || offscreen || watching || document.hidden || $('zoomBackdrop').open || $('lightbox').open) {
         clock.pause();
       } else {
         clock.play();
@@ -3199,7 +3225,8 @@
 
     // Keep the first three requests ahead of off-screen artwork.
     function warmNearbySlides() {
-      if (navigator.connection?.saveData || document.hidden) return;
+      if (navigator.connection?.saveData || document.hidden || carouselState.offscreen ||
+          carouselState.deferImages || document.querySelector('.mt-video video')) return;
       const cards = $('carouselTrack').children;
       const front = cards[carouselState.index]?.querySelector('img');
       if (!front?.naturalWidth) return;
@@ -3383,6 +3410,8 @@
         if (carouselState.index > slides.length - 1) carouselState.index = 0;
       }
 
+      // Do not start a carousel download before a direct jump to the journal.
+      carouselState.deferImages = location.hash === '#feed' && !!window.IntersectionObserver;
       const single = slides.length < 2;
       $('carouselDots').hidden = single;
       $('carouselPrev').hidden = single;
@@ -3581,10 +3610,17 @@
       }
 
       document.addEventListener('visibilitychange', syncCarouselClock);
+      document.addEventListener('play', syncCarouselClock, true);
+      document.addEventListener('pause', syncCarouselClock, true);
+      document.addEventListener('emptied', syncCarouselClock, true);
       window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', startCarouselAutoplay);
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(([entry]) => {
           carouselState.offscreen = !entry.isIntersecting;
+          if (entry.isIntersecting && carouselState.deferImages) {
+            carouselState.deferImages = false;
+            applyCarouselLayout();
+          }
           syncCarouselClock();
         }).observe(section);
       }
@@ -3789,6 +3825,13 @@
         renderCarousel(posts, carouselCfg);
         syncFeedAnchor();
         scrollToFeedIfHashed();
+        if (carouselState.deferImages) requestAnimationFrame(() => {
+          const box = $('carousel').getBoundingClientRect();
+          if (box.bottom > 0 && box.top < innerHeight) {
+            carouselState.deferImages = false;
+            applyCarouselLayout();
+          }
+        });
       } catch (err) {
         console.error(err);
         feed.innerHTML = '<div class="status-box"><p><strong>内容同步失败</strong></p><p>' +

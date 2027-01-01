@@ -26,9 +26,13 @@ try {
   note(9,'hidden: yes\nvideo: '+clip(9));
   assert.deepEqual(publicClips(root),[clip(8),clip(0)]);
   writeFileSync(player,readFileSync(new URL('../assets/video.js',import.meta.url)));
-  for (let n=0;n<10;n++) writeFileSync(join(cache,hash(clip(n))+'.mp4'),Buffer.alloc(1200,n));
+  for (let n=0;n<10;n++) {
+    writeFileSync(join(cache,hash(clip(n))+'.mp4'),Buffer.alloc(1200,n));
+    writeFileSync(join(cache,hash(clip(n))+'-360.mp4'),Buffer.alloc(1080,n));
+  }
   const index = await prepare(root);
   assert.deepEqual(Object.keys(index),[clip(8),clip(0)]);
+  assert.notEqual(index[clip(8)].saver,index[clip(8)].light);
   assert.ok(readFileSync(player,'utf8').includes(JSON.stringify(index)));
   assert.ok(!readFileSync(player,'utf8').includes(clip(2)));
   console.log('PASS public clip selection, cache reuse, deployment mapping and hidden/draft exclusion');

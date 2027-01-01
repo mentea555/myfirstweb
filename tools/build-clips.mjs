@@ -61,15 +61,19 @@ async function encoder(temp) {
   return binary;
 }
 
-export function encode(binary, input, output, timeout) {
+export function encode(binary, input, output, timeout, saver = false) {
+  const [long,short] = saver ? [640,360] : [960,540];
+  const scale = "scale='min(iw,if(gte(iw,ih),"+long+","+short+"))':'min(ih,if(gte(iw,ih),"+short+","+long+"))':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1";
   execFileSync(binary, [
     '-nostdin','-hide_banner','-loglevel','error','-xerror','-y',
     '-protocol_whitelist','file','-f','mov','-threads','2','-i',input,
     '-map','0:v:0','-map','0:a:0?','-map_metadata','-1','-map_chapters','-1',
-    '-vf',"scale='min(iw,if(gte(iw,ih),960,540))':'min(ih,if(gte(iw,ih),540,960))':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1",
-    '-c:v','libx264','-preset','veryfast','-crf','26','-maxrate','640k','-bufsize','800k',
-    '-threads','2','-pix_fmt','yuv420p','-fpsmax','30','-g','48',
-    '-c:a','aac','-ac','2','-b:a','72k','-movflags','+faststart',output
+    '-vf',scale,'-c:v','libx264','-threads','2','-pix_fmt','yuv420p','-c:a','aac',
+    ...(saver ? ['-preset','medium','-tune','animation','-crf','28','-maxrate','146k','-bufsize','156k',
+      '-fpsmax','24','-g','60','-ac','1','-ar','24000','-b:a','32k'] :
+      ['-preset','veryfast','-crf','26','-maxrate','640k','-bufsize','800k',
+       '-fpsmax','30','-g','48','-ac','2','-b:a','72k']),
+    '-movflags','+faststart',output
   ], {timeout, killSignal:'SIGKILL', windowsHide:true, env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot}});
 }
 
@@ -87,30 +91,36 @@ export async function prepare(root, out = root) {
     mkdirSync(dir,{recursive:true});
     for (const url of clips) {
       const id = digest(url).slice(0,24);
-      const cached = join(cache, id + '.mp4');
-      try {
-        if (!existsSync(cached)) {
-          if (Date.now() >= deadline) continue;
-          binary ??= await encoder(temp);
-          const input = join(temp,'source.mp4');
-          const output = join(temp,'small.mp4');
-          const src = await download(url, 24*MB, 16000);
-          if (src.toString('ascii',4,8) !== 'ftyp') throw new Error('Unexpected container');
-          writeFileSync(input,src);
-          encode(binary,input,output,Math.max(1000,Math.min(30000,deadline-Date.now())));
-          const size = statSync(output).size;
-          if (size < 1024 || size > 12*MB || size >= src.length) continue;
-          copyFileSync(output, cached + '.part');
-          renameSync(cached + '.part',cached);
+      const input = join(temp,'source.mp4');
+      let source;
+      for (const mode of ['saver','light']) {
+        const cached = join(cache, id + (mode==='saver'?'-360':'') + '.mp4');
+        try {
+          if (!existsSync(cached)) {
+            if (Date.now() >= deadline) continue;
+            binary ??= encoder(temp);
+            const ffmpeg = await binary;
+            if (!source) {
+              source = await download(url, 24*MB, 16000);
+              if (source.toString('ascii',4,8) !== 'ftyp') break;
+              writeFileSync(input,source);
+            }
+            const output = join(temp,'small.mp4');
+            encode(ffmpeg,input,output,Math.max(1000,Math.min(30000,deadline-Date.now())),mode==='saver');
+            const size = statSync(output).size;
+            if (size < 1024 || size > 12*MB || size >= source.length) continue;
+            copyFileSync(output, cached + '.part');
+            renameSync(cached + '.part',cached);
+          }
+          const data = readFileSync(cached);
+          if (bytes + data.length > 48*MB) continue;
+          const name = digest(data).slice(0,24) + '.mp4';
+          writeFileSync(join(dir,name),data);
+          (index[url] ??= {})[mode] = '/assets/streams/' + name;
+          bytes += data.length;
+        } catch (error) {
+          console.warn('Clip skipped, retaining original:',error.message.split('\n')[0]);
         }
-        const data = readFileSync(cached);
-        if (bytes + data.length > 48*MB) continue;
-        const name = digest(data).slice(0,24) + '.mp4';
-        writeFileSync(join(dir,name),data);
-        index[url] = '/assets/streams/' + name;
-        bytes += data.length;
-      } catch (error) {
-        console.warn('Clip skipped, retaining original:',error.message.split('\n')[0]);
       }
     }
     // Only the generated deployment contains the lookup. No extra browser request.

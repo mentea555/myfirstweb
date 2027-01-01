@@ -54,7 +54,9 @@
 }
 .mt-video .mt-video-status {left:10px; pointer-events:none}
 .mt-video .mt-video-status:empty {display:none}
-.mt-video .mt-video-quality {right:10px; cursor:pointer}
+.mt-video .mt-video-quality {right:10px; width:auto; cursor:pointer; color-scheme:dark}
+.mt-video .mt-video-quality:focus-visible {outline:2px solid var(--mt-accent)}
+.mt-video .mt-video-quality option {color:#fff;background:#15181c}
 .mt-video .mt-video-quality:hover {border-color:var(--mt-accent)}
 @media (pointer:coarse) {
   .mt-video .mt-video-quality {min-height:40px}

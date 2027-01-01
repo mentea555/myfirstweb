@@ -26,6 +26,15 @@
 #nc-root .mv-field .mv-help {margin:8px 0 0}
 #nc-root .mv-field .mv-help.error {color:#b03247}
 #nc-root .mv-actions {flex-wrap:wrap;margin-top:11px}
+#nc-root .mv-channel {display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#nc-root .mv-channel button {
+  border:1px solid #dcddeb;background:white;color:#494f6e;
+  border-radius:7px;padding:7px 10px;min-height:36px;cursor:pointer;font:500 13px/1.4 var(--sk-font)
+}
+#nc-root .mv-channel button[aria-pressed=true] {border-color:#8977e0;color:#5545ac;background:#edeaff}
+#nc-root .mv-channel button[aria-pressed=false]:disabled {color:#737588;border-color:#e3e4ec;background:#f3f3f8}
+#nc-root .mv-channel button:disabled {cursor:default}
+#nc-root .mv-channel button:focus-visible {outline:2px solid #9386df;outline-offset:2px}
 #nc-root .mv-progress {display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:6px;font-size:13px}
 #nc-root .mv-progress progress {grid-column:1/-1;width:100%;height:8px;accent-color:#6155cf}
 @media(max-width:960px) {

@@ -3,6 +3,7 @@
   'use strict';
   const host = 'https://cloudflare-imgbed-bnw.pages.dev';
   const chunkSize = 8 * 1024 * 1024;
+  const telegramLimit = 20 * 1000 * 1000;
   const aborted = () => new DOMException('操作已取消', 'AbortError');
 
   function request(query, fields, signal, progress) {
@@ -66,8 +67,11 @@
   }
 
   // Keep a checkpoint in this draft, so retrying a failed part never resends earlier parts.
-  function task(file) {
-    const totalChunks = Math.ceil(file.size/chunkSize);
+  function task(file, channel = 'cfr2') {
+    if (!['cfr2','telegram'].includes(channel)) throw new Error('未知的视频存储渠道');
+    if (channel === 'telegram' && file.size > telegramLimit)
+      throw new Error('Telegram 小视频请控制在 20 MB 内，或改用 R2。');
+    const totalChunks = channel === 'telegram' ? 1 : Math.ceil(file.size/chunkSize);
     const manifest = {originalFileName:file.name,originalFileType:file.type,totalChunks};
     let uploadId, next = 0, complete;
     async function chunkRequest(query, fields, signal, progress) {
@@ -84,7 +88,7 @@
       async send(signal, progress) {
         if (complete) return complete;
         if (totalChunks <= 1) {
-          complete = locationOf(await request({}, {file}, signal, progress));
+          complete = locationOf(await request({uploadChannel:channel}, {file}, signal, progress));
         } else {
           if (!uploadId) {
             const init = await request({initChunked:'true'},manifest,signal);
@@ -167,5 +171,5 @@
       video.src = url;
     });
   }
-  window.MenteaUpload = {task,inspect};
+  window.MenteaUpload = {task,inspect,telegramLimit};
 })();

@@ -7,13 +7,14 @@ const calls = [];
 let rejectOnce = true;
 let denied = false;
 let expire = false;
+let channel = 'cfr2';
 class MockRequest {
   upload = {};
   open(method, url) {
     this.url = new URL(url);
     assert.equal(method,'POST');
     assert.equal(this.url.origin,'https://cloudflare-imgbed-bnw.pages.dev');
-    assert.equal(this.url.searchParams.get('uploadChannel'),'cfr2');
+    assert.equal(this.url.searchParams.get('uploadChannel'),channel);
     assert.equal(this.url.searchParams.get('authCode'),'fake');
   }
   send(body) {
@@ -76,6 +77,11 @@ for(const file of ['admin/video-upload.js','assets/video.js']) {
   }
   assert.equal(parse('https://www.bilibili.com/video/BV1AB411c7mD/?p=2&extra=1').page,2);
   assert.equal(parse('https://cdn.example.org/clip.webm').kind,'file');
+  const shared = 'https://media.example.org/api/stream/s/' + 'ac'.repeat(16);
+  assert.equal(parse(shared).teleplay,true);
+  assert.equal(parse(shared + '?download=1'),null);
+  assert.equal(parse('https://media.example.org/api/stream/125'),null);
+  assert.equal(parse('https://api.telegram.org/file/botexample/video.mp4'),null);
   const {task} = env.window.MenteaUpload;
   const ctl = new AbortController();
   const send = job => job.send(ctl.signal,()=>{});
@@ -104,6 +110,13 @@ for(const file of ['admin/video-upload.js','assets/video.js']) {
     assert.equal(await send(stale),direct);
     assert.deepEqual(calls,['init',0,1,2,'merge']);
   }
+  channel = 'telegram';
+  calls.length = 0;
+  await send(task(large,'telegram'));
+  assert.deepEqual(calls,['direct']);
+  assert.throws(()=>task({size:20000001},'telegram'),/20 MB/);
+  assert.throws(()=>task(small,'unknown'),/未知/);
+  channel = 'cfr2';
   denied = true;
   await assert.rejects(send(task(small)),/格式/);
   console.log('PASS URL validation, direct upload, per-part retry, session expiry, cleanup and format denial');

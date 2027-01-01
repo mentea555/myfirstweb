@@ -255,7 +255,7 @@
     }
   });
   CMS.registerPreviewStyle('/admin/note-preview.css?v=1');
-  CMS.registerPreviewStyle('/assets/video.css?v=2');
+  CMS.registerPreviewStyle('/assets/video.css?v=3');
   CMS.registerPreviewTemplate('notes',NotePreview);
 
   function catalogue(files) {

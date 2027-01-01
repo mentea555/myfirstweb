@@ -24,13 +24,13 @@
     （只是下载，不会提前执行；加载顺序仍由下面的 loadPlugins 串行保证。）
   -->
   <link rel="preload" as="script" href="/admin/imgbed-media.js" />
-  <link rel="preload" as="script" href="/admin/video-field.js?v=1" />
-  <link rel="stylesheet" href="/admin/video-field.css?v=1">
-  <script src="/assets/video.js?v=2"></script>
-  <script src="/admin/video-upload.js?v=2"></script>
+  <link rel="preload" as="script" href="/admin/video-field.js?v=2" />
+  <link rel="stylesheet" href="/admin/video-field.css?v=2">
+  <script src="/assets/video.js?v=3"></script>
+  <script src="/admin/video-upload.js?v=3"></script>
   <script src="/admin/video-encode.js?v=1"></script>
   <link rel="preload" as="script" href="/admin/tags-widget.js?v=gallerytags2" />
-  <link rel="preload" as="script" href="/admin/studio.js?v=film3" />
+  <link rel="preload" as="script" href="/admin/studio.js?v=film4" />
   <link rel="preload" as="script" href="/admin/auto-date.js?v=notes1" />
   <link rel="preload" as="script" href="/admin/color-button.js" />
   <style>
@@ -163,7 +163,7 @@
          * 查不到实现，后台会直接配置报错。顺序如下：
          *   ① /admin/imgbed-media.js   —— 图床媒体库（media_library.name = imgbed）
          *   ② /admin/tags-widget.js?v=gallerytags2    —— 自定义标签控件（widget: tags）
-         *   ③ /admin/studio.js?v=film3 —— 图片选择器与快捷入口
+         *   ③ /admin/studio.js?v=film4 —— 图片选择器与快捷入口
          *   ④ /admin/auto-date.js      —— 自动日期（不注册任何东西，只监听 DOM 与
          *                                 图床上传事件；放在最后，万一挂了也不影响后台）
          */
@@ -171,8 +171,8 @@
           [
             '/admin/imgbed-media.js',
             '/admin/tags-widget.js?v=gallerytags2',
-            '/admin/video-field.js?v=1',
-            '/admin/studio.js?v=film3',
+            '/admin/video-field.js?v=2',
+            '/admin/studio.js?v=film4',
             '/admin/auto-date.js?v=notes1',
           ],
           start
