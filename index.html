@@ -2817,12 +2817,25 @@
       img.src = img.dataset.delayedSrc;
       delete img.dataset.delayedSrc;
     }
+    function requestJournalImage(img, first = true) {
+      if (!img.isConnected || !img.dataset.delayedSrc) return;
+      // Let a visible clip start before loading a sliver of the following row.
+      const top = img.getBoundingClientRect().top;
+      const video = $('feed').querySelector('.mt-video video');
+      const nearEdge = top > innerHeight * .74;
+      const waiting = video && !video.paused && video.networkState === 2;
+      if (nearEdge && (waiting || (first && $('feed').querySelector('.mt-video')))) {
+        setTimeout(() => requestJournalImage(img, false), first ? 1400 : 450);
+        return;
+      }
+      revealImage(img);
+    }
     const journalImages = window.IntersectionObserver && new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const img = entry.target;
         journalImages.unobserve(img);
-        revealImage(img);
+        requestJournalImage(img);
       }
     }, {rootMargin:'90px 0px'});
     function renderPosts(posts, settings, activeTag) {
@@ -3616,13 +3629,13 @@
       window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', startCarouselAutoplay);
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(([entry]) => {
-          carouselState.offscreen = !entry.isIntersecting;
-          if (entry.isIntersecting && carouselState.deferImages) {
+          carouselState.offscreen = !entry.isIntersecting || entry.intersectionRatio < .15;
+          if (!carouselState.offscreen && carouselState.deferImages) {
             carouselState.deferImages = false;
             applyCarouselLayout();
           }
           syncCarouselClock();
-        }).observe(section);
+        }, {threshold:[0,.15]}).observe(viewport);
       }
     }
 
@@ -3826,8 +3839,8 @@
         syncFeedAnchor();
         scrollToFeedIfHashed();
         if (carouselState.deferImages) requestAnimationFrame(() => {
-          const box = $('carousel').getBoundingClientRect();
-          if (box.bottom > 0 && box.top < innerHeight) {
+          const box = $('carouselViewport').getBoundingClientRect();
+          if (box.bottom > box.height * .15 && box.top < innerHeight - box.height * .15) {
             carouselState.deferImages = false;
             applyCarouselLayout();
           }
