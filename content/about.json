@@ -2,8 +2,8 @@
   "avatar": "/assets/images/1000013097.gif",
   "avatar_alt": "Mentea 的头像",
   "display_name": "Mentea",
-  "tagline": "会画画的vibe coder",
-  "bio": "我是 Mentea\n\n这里是关于我的一个小页面 —— 喜欢画画、打lol、打 osu!，偶尔写点东西记录想法。",
+  "tagline": "应该会一点点画画的人",
+  "bio": "我是 Mentea\n\n这里是关于我的一个小页面 —— 喜欢画画、打lol、打 osu!",
   "links": [
     {
       "label": "B 站",
@@ -14,6 +14,11 @@
       "label": "osu! 主页",
       "url": "https://osu.ppy.sh/users/8828088",
       "icon": "osu"
+    },
+    {
+      "icon": "pixiv",
+      "url": "https://www.pixiv.net/users/51727431",
+      "label": "Pixiv"
     }
   ],
   "footer_text": "© 2026 Mentea. All rights reserved."
