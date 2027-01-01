@@ -55,8 +55,9 @@ collections:
     label: "笔记与作品"
     label_singular: "内容"
     description: "新建内容或打开已有记录。管理首页展示请使用「首页轮播」。"
-    summary: "{{title}} · {{date | date('YYYY-MM-DD')}}"
+    summary: "{{title}} · {{date | date('YYYY-MM-DD')}}{{hidden | ternary(' · 已隐藏', '')}}{{draft | ternary(' · 草稿', '')}}"
     view_filters:
+      - { label: "已隐藏", field: "hidden", pattern: true }
       - { label: "草稿", field: "draft", pattern: true }
       - { label: "仅画廊", field: "gallery_only", pattern: true }
     folder: "content/notes"
@@ -65,6 +66,12 @@ collections:
     sortable_fields: ["date", "title"]
     fields:
       - { label: "标题", name: "title", widget: "string" }
+      - label: "隐藏文章"
+        name: "hidden"
+        widget: "boolean"
+        default: false
+        required: false
+        hint: "发布后从首页、画廊和星图隐藏。关闭并重新发布即可恢复。公开仓库和图片直链仍可访问。"
       - label: "封面 / 作品图"
         name: "thumbnail"
         widget: "image"

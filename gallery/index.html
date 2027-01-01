@@ -966,7 +966,7 @@
         .filter((p) => p.indexOf(prefix) === 0 && p.slice(prefix.length).indexOf('/') < 0)
         .filter((p) => /\.mdx?$/i.test(p))
         .map((p) => ({ name: p.split('/').pop(), path: p }));
-      return hits.length ? hits : null;
+      return hits;
     }
 
     /**
@@ -1007,6 +1007,8 @@
         const url = build(path);
         try {
           const res = await fetchWithTimeout(url, SRC_TIMEOUT_MS);
+          // A removed or hidden note must not be revived from a stale CDN copy.
+          if (res.status === 404 && build === textSources[0] && /\.mdx?$/i.test(path)) break;
           if (!res.ok) { lastErr = new Error('HTTP ' + res.status); continue; }
           const text = await res.text();
           if (text && text.trim()) return { text, from: url };
@@ -1430,7 +1432,7 @@
       for (const fn of [viaBundle, viaProxy, viaApi, viaJsdelivr]) {
         try {
           const hits = await fn();
-          if (hits.length) return hits;
+          if (hits.length || fn === viaBundle || fn === viaProxy) return hits;
         } catch (e) { /* 落到下一路 */ }
       }
 
@@ -1443,7 +1445,7 @@
       const settled = await Promise.allSettled(mdFiles.map(async (file) => {
         const { text } = await fetchTextMulti(file.path);
         const { data, body } = parseFrontmatter(text);
-        if (data.draft === true || data.draft === 'true') return null;   // 草稿不上前台
+        if ([data.hidden, data.draft].some(v => String(v).trim().toLowerCase() === 'true')) return null;
 
         return repairDeep({
           title: data.title || file.name.replace(/\.mdx?$/i, ''),
@@ -1467,7 +1469,7 @@
         }
       });
 
-      if (mdFiles.length && posts.length === 0) {
+      if (mdFiles.length && settled.every(r => r.status === 'rejected')) {
         throw new Error('文章内容读取失败，可能是内容源暂时不可达');
       }
 

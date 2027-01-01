@@ -83,6 +83,7 @@ body #nc-root [class*="AppHeaderNavList"]>li:first-child [class*="AppHeaderNavLi
 .mt-type {grid-column:1;grid-row:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-right:10px}
 .mt-view {grid-column:2;grid-row:1;justify-self:start;font-size:12px;color:#30745c;background:#ebf7f0;border-radius:6px;padding:3px 9px}
 .mt-view[data-scope="仅画廊"] {background:#f0eefc;color:#6550b7}
+.mt-view[data-scope="已隐藏"] {color:#57468a;background:#eeeaf8;white-space:nowrap}
 .mt-view[data-scope="草稿"] {background:#fcf0dd;color:#a26009}
 .mt-meta svg {width:15px;grid-column:4;color:#9c9fad}
 #nc-root [class*="CardsGrid"]:has([class*="GridCardLink"]) {grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:18px;background:none!important;box-shadow:none}
@@ -146,6 +147,23 @@ body #nc-root [class*="AppHeaderNavList"]>li:first-child [class*="AppHeaderNavLi
 #nc-root [class*="ControlContainer"]:has([class*="BooleanBackground"]) {flex:1 1 calc(50% - 8px)!important;width:auto!important}
 #nc-root [class*="ControlContainer"]>div:has(>button [class*="BooleanBackground"]) {padding:8px 0!important}
 #nc-root [class*="ControlContainer"]:has([class*="BooleanBackground"]) [class*="ControlHint"] {top:0!important;right:4px!important}
+/* Keep the visibility switch and the meaning of the setting together. */
+#nc-root [class*="ControlPaneContainer"]:has(input[id^="title-field-"])>[class*="ControlContainer"]:has(button[id^="hidden-field-"]) {
+  display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;
+  background:#f5f6fa!important;padding:14px 16px!important;border-radius:10px!important
+}
+#nc-root [class*="ControlPaneContainer"]:has(input[id^="title-field-"])>[class*="ControlContainer"]:has(button[id^="hidden-field-"][aria-checked="true"]) {background:#f0eefe!important}
+#nc-root button[id^="hidden-field-"]::before {content:"";position:absolute;inset:-12px -4px}
+#nc-root [class*="ControlContainer"]:has(button[id^="hidden-field-"]) [class*="ControlTopbar"] {min-height:0}
+#nc-root [class*="ControlContainer"]:has(button[id^="hidden-field-"]) [class*="FieldLabel"]>span {display:none}
+#nc-root [class*="ControlContainer"]>div:has(>button[id^="hidden-field-"]) {
+  grid-column:2;grid-row:1/3;background:none!important;padding:0!important;box-shadow:none!important;min-height:0!important
+}
+#nc-root [class*="ControlContainer"]:has(button[id^="hidden-field-"]) [class*="ControlHint"] {
+  grid-column:1;position:static!important;width:auto!important;height:auto!important;padding:0!important;overflow:visible!important;
+  border:none!important;background:none!important;box-shadow:none!important;color:#626980!important;font:400 12px/1.65 var(--sk-font)!important;cursor:auto
+}
+#nc-root [class*="ControlContainer"]:has(button[id^="hidden-field-"]) [class*="ControlHint"]::before {content:none}
 #nc-root .cms-editor-visual,#nc-root .cms-editor-raw {border-radius:10px!important;box-shadow:0 0 0 1px var(--sk-line)!important}
 #nc-root [class*="EditorControlBar"] [class*="ToolbarContainer"] {background:#f8f9fc!important;flex-wrap:wrap;gap:8px;padding:8px!important;height:auto;backdrop-filter:none}
 #nc-root [class*="EditorControlBar"] [class*="ToolbarContainer"]>div:first-child {flex:auto;display:flex;flex-wrap:wrap}

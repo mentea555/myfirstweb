@@ -1,3 +1,5 @@
+import { isSuppressed } from '../lib/public-notes.js';
+
 // 打包代理：一次请求把 content/ 下「全部文件」拿回来。
 //
 // 为什么需要它：
@@ -82,6 +84,7 @@ query Bundle($owner: String!, $repo: String!, $expr: String!) {
       if (typeof text !== 'string') return;
       if (!/\.(md|mdx|json)$/i.test(p)) return;   // 只带前端用得到的文本文件，图片之类走图床
       if (p.indexOf('..') >= 0) return;
+      if (isSuppressed(p, text)) return;
       files[p] = text;
       total++;
     };
@@ -108,7 +111,7 @@ query Bundle($owner: String!, $repo: String!, $expr: String!) {
     res.setHeader('X-Bundle-Files', String(total));
 
     // 与 /api/file 完全一致的时效承诺：改完 5 秒内全站生效
-    res.setHeader('Cache-Control', 'public, s-maxage=5, stale-if-error=600');
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5, must-revalidate');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Access-Control-Allow-Origin', '*');
     return res.status(200).json({ ok: true, ref, count: total, files, fetchedAt: new Date().toISOString() });

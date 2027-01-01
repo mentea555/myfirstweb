@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
   <meta name="description" content="数字画作、笔记与灵感存档">
   <meta name="theme-color" content="#111315">
+  <link rel="preload" as="fetch" href="/api/bundle" crossorigin>
   <link rel="preload" as="style" href="/assets/studio.css?v=field1">
   <!-- Asynchronous, self-hosted Markdown rendering. Plain text until both libraries are ready. -->
   <script async src="/assets/vendor/dompurify-3.5.2/purify.min.js"></script>
@@ -1000,7 +1001,7 @@
     }
   </style>
   <link rel="stylesheet" href="/assets/studio.css?v=field1">
-  <script src="/assets/reel.js"></script>
+  <script src="/assets/reel.js?v=visibility1"></script>
   <script defer src="/assets/scroll-scene.js?v=1"></script>
 </head>
 <body>
@@ -1389,7 +1390,7 @@
         .filter((p) => p.indexOf(prefix) === 0 && p.slice(prefix.length).indexOf('/') < 0)
         .filter((p) => /\.mdx?$/i.test(p))
         .map((p) => ({ name: p.split('/').pop(), path: p }));
-      return hits.length ? hits : null;
+      return hits;
     }
 
     const textSources = [
@@ -1437,6 +1438,8 @@
         const url = build(path);
         try {
           const res = await fetchWithTimeout(url, SRC_TIMEOUT_MS);
+          // A removed or hidden note must not be revived from a stale CDN copy.
+          if (res.status === 404 && build === textSources[0] && /\.mdx?$/i.test(path)) break;
           if (!res.ok) { lastErr = new Error('HTTP ' + res.status); continue; }
           const text = await res.text();
           if (text && text.trim()) return { text, from: url };
@@ -1745,18 +1748,12 @@
       scope.querySelectorAll('img').forEach(handler || makeImageResilient);
     }
 
-    /* ==========================================================
-       本地缓存 —— 让「再次访问」接近瞬开
-       思路：后台模型是「谁更新都不频繁」，而访客第一次看到的
-       内容就是最好的占位。把上次渲染好的配置与文章存进
-       localStorage，下次打开先拿它上屏，同时安静地去拉最新，
-       有变化再替换。老访客因此不必等任何请求。
-       ========================================================== */
-    const CACHE_KEY = 'mentea_cache_v3';
-    const CACHE_TTL = 1000 * 60 * 60 * 24 * 7;   // 超过一周的缓存只做参考，仍会用但优先展示新数据
+    // 仅缓存站点样式和文案，旧文章和轮播必须等公开列表确认后再显示。
+    const CACHE_KEY = 'mentea_layout_v4';
 
     function readCache() {
       try {
+        localStorage.removeItem('mentea_cache_v3');
         const raw = localStorage.getItem(CACHE_KEY);
         if (!raw) return null;
         const obj = JSON.parse(raw);
@@ -1767,26 +1764,10 @@
       }
     }
 
-    function writeCache(settings, homepage, layout, posts, carousel) {
+    function writeCache(settings, homepage, layout) {
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({
-          t: Date.now(),
-          settings: settings,
-          homepage: homepage,
-          layout: layout,
-          carousel: carousel,
-          posts: posts
-        }));
-      } catch (e) {
-        // 超出配额就先清掉旧缓存再试一次；仍失败就算了，不影响页面
-        try {
-          localStorage.removeItem(CACHE_KEY);
-          localStorage.setItem(CACHE_KEY, JSON.stringify({
-            t: Date.now(), settings: settings, homepage: homepage, layout: layout,
-            carousel: carousel, posts: posts
-          }));
-        } catch (e2) { /* 忽略 */ }
-      }
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ settings, homepage, layout }));
+      } catch (_) { /* 存储不可用时仍可浏览 */ }
     }
 
     /* ==========================================================
@@ -2760,7 +2741,7 @@
       for (const fn of [viaBundle, viaProxy, viaApi, viaJsdelivr]) {
         try {
           const hits = await fn();
-          if (hits.length) return hits;
+          if (hits.length || fn === viaBundle || fn === viaProxy) return hits;
         } catch (e) { /* 落到下一路 */ }
       }
 
@@ -2775,7 +2756,7 @@
       const settled = await Promise.allSettled(mdFiles.map(async (file) => {
         const { text } = await fetchTextMulti(file.path);
         const { data, body } = parseFrontmatter(text);
-        if (data.draft === true || data.draft === 'true') return null;   // 草稿不上前台
+        if ([data.hidden, data.draft].some(v => String(v).trim().toLowerCase() === 'true')) return null;
 
         return repairDeep({
           title: data.title || file.name.replace(/\.mdx?$/i, ''),
@@ -2803,7 +2784,7 @@
       });
 
       // 一篇都没拿到，说明源全挂了；抛出去让上层决定（缓存兜底 or 报错）
-      if (mdFiles.length && posts.length === 0) {
+      if (mdFiles.length && settled.every(r => r.status === 'rejected')) {
         throw new Error('文章内容读取失败，可能是内容源暂时不可达');
       }
 
@@ -2813,15 +2794,6 @@
         return new Date(b.date || 0) - new Date(a.date || 0);
       });
       return posts;
-    }
-
-    // 缓存里的文章不含函数，直接可用；但封面仍需补一遍逻辑
-    function normalizeCachedPosts(posts) {
-      if (!Array.isArray(posts)) return null;
-      return posts.filter((p) => p && typeof p === 'object').map((p) => Object.assign({
-        title: '', date: '', cover: '', description: '',
-        tags: [], featured: false, galleryOnly: false, carousel: false, body: '', filename: ''
-      }, p));
     }
 
     function renderPosts(posts, settings, activeTag) {
@@ -3739,36 +3711,20 @@
         });
       })();
 
-      // ---- B1. 本地缓存：老访客走这条，几乎瞬开 ----
+      // 先恢复布局和文案，暂不渲染旧内容。
       const cache = readCache();
-      let showedCache = false;
-      // Preserve a filter selected during the cache-to-network refresh.
       let activeTag = '全部';
       if (cache && cache.settings) {
         const cs = Object.assign({}, DEFAULT_SETTINGS, cache.settings);
         const ch = Object.assign({}, DEFAULT_HOMEPAGE, cache.homepage || {});
         const cl = mergeLayout(cache.layout);
-        const ccfg = Object.assign({}, DEFAULT_CAROUSEL, cache.carousel || {});
         applySettings(cs);
         applyHomepage(ch, cs);
         applyLayout(cl);
         applyTokens(cl.tokens, cs);
-
-        const cachedPosts = normalizeCachedPosts(cache.posts);
-        renderCarousel(cachedPosts, ccfg);
-        const limit = parseInt(cs.posts_limit, 10);
-        const visible = limit > 0 && cachedPosts ? cachedPosts.slice(0, limit) : cachedPosts;      // 老访客：轮播也用缓存先顶上
-        if (cachedPosts && cachedPosts.length) {
-          const renderCached = () => {
-            renderPosts(visible, cs, activeTag);
-            renderTagBar(visible, cs, activeTag, (tag) => { activeTag = tag; renderCached(); });
-          };
-          renderCached();
-          showedCache = true;
-        }
       }
 
-      // ---- B2. 拉远端最新，拿到后替换 ----
+      // 使用最新公开列表渲染轮播和动态。
       let settings = DEFAULT_SETTINGS, homepage = DEFAULT_HOMEPAGE, layout = DEFAULT_LAYOUT,
           posts = null, carouselCfg = DEFAULT_CAROUSEL;
       try {
@@ -3786,10 +3742,10 @@
         // 只在真的和缓存不同才重画，避免页面无谓闪动。
         // 注意 cache 可能是 null（没有缓存 / 隐私模式），取值要先兜住。
         const cachedTriple = cache
-          ? [cache.settings || {}, cache.homepage || {}, cache.layout || {}, cache.carousel || {}]
+          ? [cache.settings || {}, cache.homepage || {}, cache.layout || {}]
           : null;
-        const changed = !showedCache || !cachedTriple ||
-          JSON.stringify([s, h, l, cr]) !== JSON.stringify(cachedTriple);
+        const changed = !cachedTriple ||
+          JSON.stringify([s, h, l]) !== JSON.stringify(cachedTriple);
         if (changed) {
           applySettings(settings);
           applyHomepage(homepage, settings);
@@ -3798,50 +3754,23 @@
           // 轮播的文字配置也可能变了 —— 但要等 posts 到手才重建（见下面 render）
         }
 
-        try {
-          posts = await fetchPosts(settings.posts_dir || 'content/notes');
-          const limit = parseInt(settings.posts_limit, 10) || 0;
-          const feedPosts = limit > 0 ? posts.slice(0, limit) : posts;
-
-          if (activeTag !== '全部' && !feedPosts.some(p => p.tags.includes(activeTag))) activeTag = '全部';
-          const render = () => {
-            renderPosts(feedPosts, settings, activeTag);
-            renderTagBar(feedPosts, settings, activeTag, (tag) => { activeTag = tag; render(); });
-            if (IS_DESIGNER) postToParent({ type: 'designer:rendered' });
-          };
-          render();
-          // 轮播不跟着标签筛选走：它是一个独立的作品橱窗，
-          // 点标签只影响下方内容流，否则「轮播图突然空了」会很突兀。
-          renderCarousel(posts, carouselCfg);
-
-          // 存起来给下次访问用（只存能序列化的数据）
-          writeCache(s, h, l, posts, cr);
-
-          // 内容与轮播都到位了，区块高度才稳定 —— 这时才谈得上把 #feed 锚点对准确
-          syncFeedAnchor();
-          scrollToFeedIfHashed();
-        } catch (postErr) {
-          // 文章拉失败：如果缓存已经顶上去了，就安静保留缓存内容；
-          // 否则才展示错误，让主人知道要检查什么。
-          console.error(postErr);
-          if (showedCache) {
-            console.warn('远端文章更新失败，继续展示本地缓存内容');
-          } else {
-            feed.innerHTML = `<div class="status-box">
-              <p><strong>内容同步失败</strong></p>
-              <p>${escapeHtml(postErr.message)}</p>
-              <p style="margin-top:10px;font-size:0.82rem">检查要点：仓库为公开仓库 · 分支名 <code>${escapeHtml(SITE.branch)}</code> · 内容目录 <code>${escapeHtml(settings.posts_dir)}</code></p>
-            </div>`;
-          }
-        }
+        writeCache(s, h, l);
+        posts = await fetchPosts(settings.posts_dir || 'content/notes');
+        const limit = parseInt(settings.posts_limit, 10) || 0;
+        const feedPosts = limit > 0 ? posts.slice(0, limit) : posts;
+        const render = () => {
+          renderPosts(feedPosts, settings, activeTag);
+          renderTagBar(feedPosts, settings, activeTag, tag => { activeTag = tag; render(); });
+          if (IS_DESIGNER) postToParent({ type: 'designer:rendered' });
+        };
+        render();
+        renderCarousel(posts, carouselCfg);
+        syncFeedAnchor();
+        scrollToFeedIfHashed();
       } catch (err) {
         console.error(err);
-        if (!showedCache) {
-          feed.innerHTML = `<div class="status-box">
-            <p><strong>内容同步失败</strong></p>
-            <p>${escapeHtml(err.message)}</p>
-          </div>`;
-        }
+        feed.innerHTML = '<div class="status-box"><p><strong>内容同步失败</strong></p><p>' +
+          escapeHtml(err.message) + '</p></div>';
       }
 
       if ($('carousel').hasAttribute('aria-busy')) renderCarousel(null, DEFAULT_CAROUSEL);

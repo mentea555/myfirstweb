@@ -84,16 +84,28 @@
     notes.clear();
     schedule();
   }});
+  function enabled(value) {
+    return value === true || value === 'true';
+  }
+  function scopeLabel(note) {
+    if (enabled(note.hidden)) return '已隐藏';
+    if (enabled(note.draft)) return '草稿';
+    return enabled(note.gallery_only) ? '仅画廊' : '首页';
+  }
   function decorateRows(host) {
     for(const link of host.querySelectorAll('a[href^="#/collections/notes/entries/"]')){
       let slug;
       try {slug=decodeURIComponent(link.hash.split('/').pop().split('?')[0])}catch{continue}
       const heading=link.querySelector('h2');
       const title=heading?.firstChild?.textContent||'';
-      const date=title.match(/ · (\d{4}-\d{2}-\d{2})$/);
+      // The public index omits hidden posts and drafts. Read these labels
+      // from Decap's own summary so that they also work without the index.
+      const date=title.match(/ · (\d{4}-\d{2}-\d{2})( · 已隐藏)?( · 草稿)?$/);
+      const privateLabel=date?.[2]?'已隐藏':date?.[3]?'草稿':'';
       const shortTitle=date?title.slice(0,-date[0].length):undefined;
       if(link.dataset.mt===slug&&link.dataset.revision===String(revision)&&
-        heading?.dataset.title===shortTitle&&heading?.dataset.date===date?.[1])continue;
+        heading?.dataset.title===shortTitle&&heading?.dataset.date===date?.[1]&&
+        link.dataset.privateLabel===privateLabel)continue;
       if(link.dataset.mt){
         link.querySelectorAll(':scope > .mt-preview,:scope > .mt-meta').forEach(n=>n.remove());
         if(heading){
@@ -102,12 +114,13 @@
         }
         delete link.dataset.mt;
       }
-      const note=notes.get(slug);
+      const note=privateLabel ? {} : notes.get(slug);
       if(!note){
         if(indexReady)link.dataset.nativeCover='true';
         continue;
       }
-      delete link.dataset.nativeCover;
+      if(privateLabel)link.dataset.nativeCover='true';
+      else delete link.dataset.nativeCover;
       const grid=link.className.includes('GridCardLink');
       const list=link.className.includes('ListCardLink');
       if(!list&&!grid)continue;
@@ -124,18 +137,19 @@
         };
         img.src=thumb;box.append(img);
       }
-      link.prepend(box);
+      if(!privateLabel || list)link.prepend(box);
       const meta=element('span','mt-meta');
       if(date&&list)meta.append(element('time','mt-date',date[1]));
       const tags=[...asArray(note.gallery_tags),...asArray(note.tags)];
-      meta.append(element('span','mt-type',String(tags[0]||(cover?'作品':'笔记'))));
-      const visibility=note.draft==='true'?'草稿':note.gallery_only==='true'?'仅画廊':'首页';
+      meta.append(element('span','mt-type',String(tags[0]||(privateLabel?'':cover?'作品':'笔记'))));
+      const visibility=privateLabel||scopeLabel(note);
       const chip=element('span','mt-view',visibility);
       chip.dataset.scope=visibility;
       meta.append(chip);
       if(list)meta.append(icon('chevron'));
       link.append(meta);
       link.dataset.mt=slug;
+      link.dataset.privateLabel=privateLabel;
       link.dataset.revision=String(revision);
       if(date) {
         // Keep the actual Decap heading intact for search and assistive tech.
@@ -217,7 +231,7 @@
       const date=data.get('date');
       const time=date?new Date(date):null;
       const tags=[...new Set([...asArray(data.get('tags')),...asArray(data.get('gallery_tags'))])];
-      const scope=data.get('draft')?'草稿':data.get('gallery_only')?'仅画廊':'首页';
+      const scope=scopeLabel({hidden:data.get('hidden'),draft:data.get('draft'),gallery_only:data.get('gallery_only')});
       return h('div',{className:'mt-note'},
         h('div',{className:'mt-note-head'},h('strong',null,'实时预览'),h('span',null,scope)),
         h('article',null,
@@ -246,7 +260,7 @@
     for (const [path, raw] of Object.entries(files)) {
       if (!path.startsWith(dir) || !/\.mdx?$/i.test(path)) continue;
       const {data, body} = reel.parseFrontmatter(raw);
-      if (data.draft === 'true') continue;
+      if (enabled(data.draft) || enabled(data.hidden)) continue;
       const filename = path.slice(dir.length);
       const cover = data.thumbnail || data.cover || data.image || '';
       const post = {filename, title: data.title || filename, date:data.date, cover, body};

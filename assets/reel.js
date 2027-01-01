@@ -69,7 +69,7 @@
     }
 
     function resolve(posts, config = {}) {
-      const live = (posts || []).filter(p => p && p.draft !== true && p.draft !== 'true');
+      const live = (posts || []).filter(p => p && ![p.hidden, p.draft].some(v => String(v).trim().toLowerCase() === 'true'));
       // Missing field means pre-migration data. An intentional [] hides the section.
       if (!Array.isArray(config.slides)) {
         const limit = Math.max(1, Math.min(max, Number(config.slide_limit) || 8));

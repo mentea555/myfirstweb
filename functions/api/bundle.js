@@ -1,3 +1,5 @@
+import { isSuppressed } from '../../lib/public-notes.js';
+
 // 打包代理：一次请求把 content/ 下「全部文件」拿回来。
 //
 // 【移植说明】本文件是 Vercel 版 `api/bundle.js` 的 Cloudflare Pages Functions 版本。
@@ -99,6 +101,7 @@ query Bundle($owner: String!, $repo: String!, $expr: String!) {
       if (typeof textVal !== 'string') return;
       if (!/\.(md|mdx|json)$/i.test(p)) return;   // 只带前端用得到的文本文件，图片之类走图床
       if (p.indexOf('..') >= 0) return;
+      if (isSuppressed(p, textVal)) return;
       files[p] = textVal;
       total++;
     };
@@ -127,7 +130,7 @@ query Bundle($owner: String!, $repo: String!, $expr: String!) {
     headers['X-Bundle-Files'] = String(total);
 
     // 与 /api/file 完全一致的时效承诺：改完 5 秒内全站生效
-    headers['Cache-Control'] = 'public, s-maxage=5, stale-if-error=600';
+    headers['Cache-Control'] = 'public, max-age=0, s-maxage=5, must-revalidate';
     headers['Access-Control-Allow-Origin'] = '*';
 
     return json({ ok: true, ref, count: total, files, fetchedAt: new Date().toISOString() }, 200, headers);

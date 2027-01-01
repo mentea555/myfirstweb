@@ -165,7 +165,7 @@
       if (p.indexOf(NOTES_PREFIX) !== 0 || !/\.mdx?$/i.test(p)) return;
       var fm = parseFrontmatter(files[p]);
       var d = fm.data || {};
-      if (d.draft === true) return;
+      if ([d.hidden, d.draft].some(v => String(v).trim().toLowerCase() === 'true')) return;
       posts.push({
         path: p,
         title: String(d.title || p.slice(NOTES_PREFIX.length)),

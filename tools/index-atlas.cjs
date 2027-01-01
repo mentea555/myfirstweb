@@ -15,7 +15,7 @@ function entries() {
   for (const filename of fs.readdirSync(path.join(root, 'content/notes')).sort()) {
     if (!/\.mdx?$/i.test(filename)) continue;
     const { data } = MenteaReel.parseFrontmatter(read('content/notes/' + filename));
-    if (String(data.draft).trim().toLowerCase() === 'true') continue;
+    if ([data.hidden, data.draft].some(v => String(v).trim().toLowerCase() === 'true')) continue;
     const tags = [...new Set(list(data.gallery_tags))];
     if (!tags.length && !(tag && list(data.tags).some(t => t.toLowerCase() === tag))) continue;
     const cover = String(data.thumbnail || data.cover || data.image || '').trim();
@@ -24,11 +24,9 @@ function entries() {
     if (!/^\/assets\/images\/(?:preview\/)?[^/\\]+\.webp$/i.test(src)) {
       throw new Error('Missing local preview for ' + filename + '. Refresh the gallery preview cache first.');
     }
-    const id = filename.replace(/\.mdx?$/i, '');
-    const date = String(data.date || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || '';
-    items.push({ id, title: String(data.title || id), date, src, cover });
+    items.push({ src, cover });
   }
-  return items.sort((a, b) => b.date.localeCompare(a.date));
+  return items;
 }
 
 // Decode a small uniform sample entirely in the browser's memory.

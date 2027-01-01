@@ -1,3 +1,5 @@
+import { isSuppressed, isNote } from '../lib/public-notes.js';
+
 // 单文件代理：前端走本站代理 → GitHub Contents API（带 PAT，5000/h）
 // 自动把 GitHub 返回的 base64 内容解码成 UTF-8 文本，省去前端再 decode。
 //
@@ -11,7 +13,7 @@ export default async function handler(req, res) {
   const raw = String(req.query.path || '').replace(/^\/+|\/+$/g, '');
   if (!raw) return res.status(400).send('missing path');
   if (raw.indexOf('..') >= 0 || raw.indexOf('//') >= 0) return res.status(400).send('invalid path');
-  if (!/^[A-Za-z0-9._\-/%\u4e00-\u9fff]+$/.test(raw)) return res.status(400).send('invalid path');
+  if (!/^[A-Za-z0-9._\-/%\u4e00-\u9fff《》！]+$/.test(raw)) return res.status(400).send('invalid path');
   const ref = String(req.query.ref || 'main').replace(/[^A-Za-z0-9._\-/]/g, '');
 
   const headers = {
@@ -53,6 +55,8 @@ export default async function handler(req, res) {
         if ((fixed.match(/[\u4E00-\u9FFF]/g) || []).length > 0) text = fixed;
       } catch (_) {}
     }
+    if (isSuppressed(raw, text)) return res.status(404).send('file content not available');
+
     // ★ 缓存策略（主人 2026-09-18 定：改完正文要「几秒内」全站生效）：
     //   s-maxage=5 → Vercel CDN 只缓存 5 秒。主人后台一发布，5 秒后任何人刷新都是新内容。
     //   故意不设 max-age：访客浏览器不缓存，也就不会自己留旧副本。
@@ -61,8 +65,10 @@ export default async function handler(req, res) {
     //   代价：TTL 从 120s 降到 5s 后，同一篇文章的回源次数约为原来的 24 倍。
     //     本站日常访客不多，实测一次刷新约 20 次请求、账号额度 5000/h，绰绰有余。
     //     想随时看剩余额度：GET /api/quota（或看响应头 X-GitHub-Quota-*）。
-    //   stale-if-error=600 → GitHub 万一抽风，10 分钟内还能拿旧内容顶着（不支持则被忽略）。
-    res.setHeader('Cache-Control', 'public, s-maxage=5, stale-if-error=600');
+    //   笔记超时不使用旧值，避免隐藏后再次展示。其他文件保留 stale-if-error=600 → GitHub 万一抽风，10 分钟内还能拿旧内容顶着（不支持则被忽略）。
+    res.setHeader('Cache-Control', isNote(raw)
+      ? 'public, max-age=0, s-maxage=5, must-revalidate'
+      : 'public, s-maxage=5, stale-if-error=600');
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.status(200).send(text);

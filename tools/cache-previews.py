@@ -10,12 +10,14 @@ prefix = "https://cloudflare-imgbed-bnw.pages.dev/file/"
 covers = set()
 admin_covers = set()
 local_covers = set()
+excluded = set()
 for post in Path("content/notes").glob("*.md"):
     parts = post.read_text(encoding="utf-8-sig").split("---", 2)
     if len(parts) != 3:
         continue
     meta = parts[1]
-    if re.search(r"(?m)^draft:\s*true", meta):
+    if re.search(r"""(?im)^(?:draft|hidden):[ \t]*['"]?true['"]?[ \t]*(?:#.*)?$""", meta):
+        excluded.add(post.name)
         continue
     local = re.search(r"(?m)^(?:thumbnail|cover|image): *(/assets/images/[\w./-]+\.webp)\s*$", meta)
     if local:
@@ -29,7 +31,7 @@ for post in Path("content/notes").glob("*.md"):
     if m[1].startswith(prefix) and re.search(r"(?m)^(?:  - 插画\s*$|gallery_tags:)", meta):
         covers.add(m[1])
 slides = {s["src"] for s in json.loads(Path("content/carousel.json").read_text("utf8"))["slides"]
-          if s.get("src", "").startswith(prefix)}
+          if s.get("file") not in excluded and s.get("src", "").startswith(prefix)}
 
 def cover_ratio(path):
     """Use the cached WebP canvas size so the feed reserves space before lazy loading."""

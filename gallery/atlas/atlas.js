@@ -1,26 +1,26 @@
 (async () => {
 'use strict';
 const $ = id => document.getElementById(id);
-const snapshot=JSON.parse($('catalog').textContent);
-async function publicItems(fallback){
-  // Only the deployed page has a live feed. The embedded index also works offline.
+const paletteIndex=JSON.parse($('catalog').textContent);
+async function publicItems(){
+  // Cached colors are not an article list. Membership always comes from the public feed.
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),2500);
+  const timer=setTimeout(()=>controller.abort(),8500);
   try{
     const res=await fetch('/api/bundle',{signal:controller.signal});
-    if(!res.ok)return fallback;
+    if(!res.ok)return null;
     const {files,ok}=await res.json();
-    if(!ok||!files||!window.MenteaReel)return fallback;
+    if(!ok||!files||!window.MenteaReel)return null;
     const gallery=JSON.parse(files['content/gallery.json']||'{}');
     const tag=String(gallery.tag??'插画').trim().toLowerCase();
     const list=v=>(Array.isArray(v)?v:[v]).map(s=>String(s??'').trim()).filter(Boolean);
-    const byCover=new Map(fallback.map(item=>[item.cover,item]));
+    const byCover=new Map(paletteIndex.map(item=>[item.cover,item]));
     const result=[];
     for(const [path,raw] of Object.entries(files)){
       const match=/^content\/notes\/([^/]+)\.mdx?$/i.exec(path);
       if(!match||typeof raw!=='string')continue;
       const {data:d}=MenteaReel.parseFrontmatter(raw);
-      if(String(d.draft).trim().toLowerCase()==='true')continue;
+      if([d.hidden,d.draft].some(v=>String(v).trim().toLowerCase()==='true'))continue;
       if(!list(d.gallery_tags).length&&!(tag&&list(d.tags).some(t=>t.toLowerCase()===tag)))continue;
       const id=match[1],cover=String(d.thumbnail||d.cover||d.image||'').trim();
       if(!cover)continue;
@@ -38,13 +38,14 @@ async function publicItems(fallback){
       result.push({...preview,id,title:String(d.title||id),date});
     }
     return result.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
-  }catch{return fallback}
+  }catch{return null}
   finally{clearTimeout(timer)}
 }
 
-const data=await publicItems(snapshot);
-if(!data.length){
-  $('loading').textContent='暂时还没有公开的画作';
+const data=await publicItems();
+if(!data?.length){
+  document.body.setAttribute('aria-busy','false');
+  $('loading').textContent=data?'暂时还没有公开的画作':'作品列表暂时无法加载，请刷新重试';
   return;
 }
 document.body.removeAttribute('aria-busy');

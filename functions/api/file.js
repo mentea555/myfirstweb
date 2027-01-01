@@ -1,3 +1,5 @@
+import { isSuppressed, isNote } from '../../lib/public-notes.js';
+
 // 单文件代理：前端走本站代理 → GitHub Contents API（带 PAT，5000/h）
 // 自动把 GitHub 返回的 base64 内容解码成 UTF-8 文本，省去前端再 decode。
 //
@@ -37,7 +39,7 @@ export async function onRequest(context) {
   const raw = String(q.get('path') || '').replace(/^\/+|\/+$/g, '');
   if (!raw) return text('missing path', 400);
   if (raw.indexOf('..') >= 0 || raw.indexOf('//') >= 0) return text('invalid path', 400);
-  if (!/^[A-Za-z0-9._\-/%\u4e00-\u9fff]+$/.test(raw)) return text('invalid path', 400);
+  if (!/^[A-Za-z0-9._\-/%\u4e00-\u9fff《》！]+$/.test(raw)) return text('invalid path', 400);
   const ref = String(q.get('ref') || 'main').replace(/[^A-Za-z0-9._\-/]/g, '');
 
   const headers = {
@@ -83,13 +85,17 @@ export async function onRequest(context) {
       } catch (_) {}
     }
 
+    if (isSuppressed(raw, txt)) return text('file content not available', 404, outHeaders);
+
     // ★ 缓存策略（主人 2026-09-18 定：改完正文要「几秒内」全站生效）：
     //   s-maxage=5 → 边缘 CDN 只缓存 5 秒。主人后台一发布，5 秒后任何人刷新都是新内容。
     //   故意不设 max-age：访客浏览器不缓存，也就不会自己留旧副本。
     //   故意不设 stale-while-revalidate：那会让「过期后第一个访客」先拿到旧内容
     //     （先发旧的、后台再悄悄拉新的），主人自己刷新就会遇到「怎么还是老的」——要不得。
-    //   stale-if-error=600 → GitHub 万一抽风，10 分钟内还能拿旧内容顶着。
-    outHeaders['Cache-Control'] = 'public, s-maxage=5, stale-if-error=600';
+    //   笔记超时不使用旧值，避免隐藏后再次展示。其他文件保留 stale-if-error=600 → GitHub 万一抽风，10 分钟内还能拿旧内容顶着。
+    outHeaders['Cache-Control'] = isNote(raw)
+      ? 'public, max-age=0, s-maxage=5, must-revalidate'
+      : 'public, s-maxage=5, stale-if-error=600';
     outHeaders['Access-Control-Allow-Origin'] = '*';
 
     return text(txt, 200, outHeaders);
