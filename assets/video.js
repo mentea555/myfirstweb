@@ -2,6 +2,9 @@
 (() => {
   'use strict';
 
+  // Populated only in the deployment workspace. Originals remain on the file host.
+  const renditions = /* public-clips */ {};
+
   function parse(raw) {
     const value = typeof raw === 'string' ? raw.trim() : '';
     if (!value || /[\u0000-\u001f\\]/.test(value)) return null;
@@ -26,7 +29,11 @@
         // File URLs are used as <video> sources only, never as iframe destinations.
         const direct = /\.(mp4|webm)$/i.test(url.pathname);
         const imgbed = url.hostname === 'cloudflare-imgbed-bnw.pages.dev' && /^\/file\/[^/.]+$/.test(url.pathname);
-        if (!direct && !imgbed) return null;
+        const teleplay = /^\/api\/stream\/s\/[0-9a-f]{32}\/?$/i.test(url.pathname);
+        if (teleplay && !url.search && !url.hash) {
+          return { kind: 'file', url: url.href.replace(/\/$/, ''), teleplay: true };
+        }
+        if (!direct && !imgbed || url.hostname === 'api.telegram.org') return null;
         return { kind: 'file', url: url.href };
       }
     }
@@ -89,9 +96,11 @@
       active?.reset();
       if (typeof onPlay === 'function') onPlay();
       const media = el(bili ? 'iframe' : 'video', 'mt-video-screen');
+      let cleanup;
       function reset() {
         if (active?.root !== root) return;
         active = null;
+        cleanup?.();
         if (!bili) {
           media.onerror = media.onloadedmetadata = null;
           media.pause();
@@ -115,9 +124,50 @@
         media.preload = 'none';
         media.playsInline = true;
         media.setAttribute('aria-label', title || '视频');
-        media.onloadedmetadata = () => root.classList.toggle('mt-portrait', media.videoHeight > media.videoWidth);
+        const cover = button.querySelector('img');
+        if (cover?.naturalWidth) media.poster = cover.src;
+        const light = renditions[source.url];
+        let timer, resume = 0, usingLight = false, triedOriginal = false;
+        const status = el('span', 'mt-video-status');
+        status.setAttribute('role', 'status');
+        const quality = el('button', 'mt-video-quality');
+        quality.type = 'button';
+        root.append(status);
+        if (light) root.append(quality);
+        function clearStatus() {
+          clearTimeout(timer);
+          status.textContent = '';
+        }
+        cleanup = clearStatus;
+        function buffering() {
+          clearStatus();
+          timer = setTimeout(() => {
+            if (media.parentNode === root && !media.paused && media.readyState < 3)
+              status.textContent = media.currentTime ? '正在缓冲…' : '正在加载…';
+          }, 900);
+        }
+        function load(lightMode, autoplay) {
+          clearStatus();
+          resume = media.currentTime || resume;
+          usingLight = lightMode;
+          if (!usingLight) triedOriginal = true;
+          quality.textContent = usingLight ? '流畅 · 切原画' : '原画 · 切流畅';
+          media.src = usingLight ? light : source.url;
+          if (autoplay) media.play().catch(() => {});
+          else media.load();
+        }
+        quality.onclick = () => load(!usingLight, !media.paused);
+        media.onwaiting = buffering;
+        media.onplaying = media.onpause = media.oncanplay = clearStatus;
+        media.onloadedmetadata = () => {
+          root.classList.toggle('mt-portrait', media.videoHeight > media.videoWidth);
+          if (resume && resume < media.duration) media.currentTime = resume;
+          resume = 0;
+        };
         media.onerror = () => {
           if (media.parentNode !== root) return;
+          clearStatus();
+          if (usingLight && !triedOriginal) return load(false, true);
           const notice = el('div', 'mt-video-error');
           notice.setAttribute('role', 'status');
           const retry = el('button', 'mt-video-retry', '重试');
@@ -127,9 +177,7 @@
           root.replaceChildren(notice);
           retry.focus({preventScroll:true});
         };
-        media.src = source.url;
-        // If autoplay is restricted, native controls still allow manual playback.
-        media.play().catch(() => {});
+        load(!!light, true);
       }
       media.focus({preventScroll:true});
     }

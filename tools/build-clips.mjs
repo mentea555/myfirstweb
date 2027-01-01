@@ -1,0 +1,133 @@
+// Short public clips only. The build cache is private to Vercel, never a publishing source.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, mkdtempSync, existsSync,
+  copyFileSync, chmodSync, statSync, rmSync, renameSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isSuppressed } from '../lib/public-notes.js';
+
+const MB = 1024 ** 2;
+const digest = data => createHash('sha256').update(data).digest('hex');
+const marker = '/* public-clips */ {}';
+const version = '540-v1';
+const clipPattern = /^video:[ \t]*(['"]?)(https:\/\/cloudflare-imgbed-bnw\.pages\.dev\/file\/(\d{10,16})_clip-\d{10,16}\.mp4)\1[ \t]*\r?$/m;
+
+export function publicClips(root) {
+  const clips = new Map();
+  for (const file of readdirSync(join(root, 'content/notes'))) {
+    if (!/\.mdx?$/i.test(file)) continue;
+    const path = 'content/notes/' + file;
+    const text = readFileSync(join(root, path), 'utf8');
+    const header = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)^---[ \t]*\r?$/m.exec(text);
+    if (!header || header.index !== 0 || isSuppressed(path, text)) continue;
+    // Skip ambiguous flags, duplicate fields and any URLs outside our own upload namespace.
+    const fields = header[1];
+    if (/^(?:draft|hidden)\s*:(?![ \t]*(?:false|"false"|'false')[ \t]*(?:#.*)?\r?$)/im.test(fields)) continue;
+    if (fields.match(/^video:/gm)?.length !== 1) continue;
+    const match = clipPattern.exec(fields);
+    if (match) clips.set(match[2], Number(match[3]));
+  }
+  return [...clips].sort((a,b) => b[1] - a[1]).slice(0,12).map(([url]) => url);
+}
+
+async function download(url, limit, timeout) {
+  const response = await fetch(url, {
+    redirect:'error', signal:AbortSignal.timeout(timeout), headers:{'User-Agent':'MenteaWeb/1.0'}
+  });
+  const size = Number(response.headers.get('content-length'));
+  if (response.status !== 200 || !size || size > limit) {
+    await response.body?.cancel();
+    throw new Error('Unexpected response or size (' + response.status + ', ' + size + ')');
+  }
+  const data = Buffer.from(await response.arrayBuffer());
+  if (data.length !== size) throw new Error('Incomplete download');
+  return data;
+}
+
+async function encoder(temp) {
+  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  if (process.platform !== 'linux' || process.arch !== 'x64') return 'ffmpeg';
+  // Pinned imageio-ffmpeg wheel from PyPI. Extract just FFmpeg, outside the web root.
+  const wheel = await download('https://files.pythonhosted.org/packages/5d/14/3b70aad546d18016d41ab45f41046ea0ab857a9b353fdf12f3f07a7a6f15/imageio_ffmpeg-0.8.2-py3-none-manylinux_2_28_x86_64.whl', 80*MB, 20000);
+  if (digest(wheel) !== '4749aa8d7c46c0c194373e97d0dba0b8cee66cd1c4fcea84a91ac37d46f79dc1')
+    throw new Error('Invalid encoder package');
+  const archive = join(temp, 'encoder.zip');
+  writeFileSync(archive, wheel);
+  execFileSync('unzip', ['-qj',archive,'imageio_ffmpeg/binaries/ffmpeg-*','-d',temp], {timeout:8000});
+  const binary = join(temp, readdirSync(temp).find(name => name.startsWith('ffmpeg-')));
+  chmodSync(binary, 0o700);
+  return binary;
+}
+
+export function encode(binary, input, output, timeout) {
+  execFileSync(binary, [
+    '-nostdin','-hide_banner','-loglevel','error','-xerror','-y',
+    '-protocol_whitelist','file','-f','mov','-threads','2','-i',input,
+    '-map','0:v:0','-map','0:a:0?','-map_metadata','-1','-map_chapters','-1',
+    '-vf',"scale='min(iw,if(gte(iw,ih),960,540))':'min(ih,if(gte(iw,ih),540,960))':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1",
+    '-c:v','libx264','-preset','veryfast','-crf','26','-maxrate','640k','-bufsize','800k',
+    '-threads','2','-pix_fmt','yuv420p','-fpsmax','30','-g','48',
+    '-c:a','aac','-ac','2','-b:a','72k','-movflags','+faststart',output
+  ], {timeout, killSignal:'SIGKILL', windowsHide:true, env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot}});
+}
+
+export async function prepare(root) {
+  const clips = publicClips(root);
+  if (!clips.length) return {};
+  const cache = join(root,'.vercel/cache/clips',version);
+  const dir = join(root,'assets/streams');
+  const temp = mkdtempSync(join(tmpdir(),'mentea-'));
+  const index = {};
+  const deadline = Date.now() + 75000;
+  let binary, bytes = 0;
+  try {
+    mkdirSync(cache,{recursive:true});
+    mkdirSync(dir,{recursive:true});
+    for (const url of clips) {
+      const id = digest(url).slice(0,24);
+      const cached = join(cache, id + '.mp4');
+      try {
+        if (!existsSync(cached)) {
+          if (Date.now() >= deadline) continue;
+          binary ??= await encoder(temp);
+          const input = join(temp,'source.mp4');
+          const output = join(temp,'small.mp4');
+          const src = await download(url, 24*MB, 16000);
+          if (src.toString('ascii',4,8) !== 'ftyp') throw new Error('Unexpected container');
+          writeFileSync(input,src);
+          encode(binary,input,output,Math.max(1000,Math.min(30000,deadline-Date.now())));
+          const size = statSync(output).size;
+          if (size < 1024 || size > 12*MB || size >= src.length) continue;
+          copyFileSync(output, cached + '.part');
+          renameSync(cached + '.part',cached);
+        }
+        const data = readFileSync(cached);
+        if (bytes + data.length > 48*MB) continue;
+        const name = digest(data).slice(0,24) + '.mp4';
+        writeFileSync(join(dir,name),data);
+        index[url] = '/assets/streams/' + name;
+        bytes += data.length;
+      } catch (error) {
+        console.warn('Clip skipped, retaining original:',error.message.split('\n')[0]);
+      }
+    }
+    // Only the generated deployment contains the lookup. No extra browser request.
+    const script = join(root,'assets/video.js');
+    const js = readFileSync(script,'utf8');
+    if (!js.includes(marker)) throw new Error('Missing video lookup marker');
+    writeFileSync(script,js.replace(marker,JSON.stringify(index)));
+    console.log('Prepared',Object.keys(index).length,'public clips,',bytes,'bytes');
+    return index;
+  } finally {
+    rmSync(temp,{recursive:true,force:true});
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Never rewrite the checked-out player locally, and never block a note over a clip.
+  if (process.env.VERCEL === '1') {
+    prepare(process.cwd()).catch(error => console.warn('Original video fallback:',error.message));
+  }
+}

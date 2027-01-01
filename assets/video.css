@@ -47,6 +47,18 @@
 .mt-video-source {bottom:12px}
 .mt-video-source::before {content:""; width:3px; height:10px; background:var(--mt-accent)}
 .mt-video > .mt-video-link {top:12px; text-decoration:none}
+.mt-video .mt-video-quality, .mt-video .mt-video-status {
+  position:absolute; top:10px; z-index:1; color:white; background:#0c0e12c9;
+  border:1px solid #ffffff38; border-radius:5px; padding:7px 10px;
+  font:500 12px/1.45 system-ui,sans-serif; letter-spacing:.03em;
+}
+.mt-video .mt-video-status {left:10px; pointer-events:none}
+.mt-video .mt-video-status:empty {display:none}
+.mt-video .mt-video-quality {right:10px; cursor:pointer}
+.mt-video .mt-video-quality:hover {border-color:var(--mt-accent)}
+@media (pointer:coarse) {
+  .mt-video .mt-video-quality {min-height:40px}
+}
 .mt-video-error {
   display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:10px;
   height:100%; text-align:center; font:500 14px/1.5 system-ui,sans-serif;
