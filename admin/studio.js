@@ -171,6 +171,8 @@
         toggle.setAttribute('aria-pressed','false');
         toggle.onclick=()=>{
           const active=editor.classList.toggle('mt-reading');
+          // Decap keeps the preview iframe mounted when returning to edit mode.
+          if(!active) window.MenteaVideo?.stop(editor.querySelector('#preview-pane')?.contentDocument);
           toggle.setAttribute('aria-pressed',String(active));
           toggle.textContent=active?'编辑':'预览';
         };

@@ -34,6 +34,13 @@
         if (xhr.status === 401 || xhr.status === 403) {
           return reject(new Error('请先在上方「选择图片」里保存有效的图床认证码，再重试。'));
         }
+        if (query.chunked && (xhr.status === 410 ||
+          (xhr.status === 400 && /expired upload session/i.test(xhr.responseText)))) {
+          const message = query.merge
+            ? '上传会话已失效。请先在图床确认视频是否已保存，避免重复上传。重试会从头开始。'
+            : '上传会话已过期，已保留本地文件。点击重试会从头上传。';
+          return reject(Object.assign(new Error(message),{expired:true}));
+        }
         if (data?.code === 'UPLOAD_FORMAT_NOT_ALLOWED') {
           return reject(new Error('图床未允许这种格式，请检查上传设置，或改用视频链接。'));
         }
@@ -63,6 +70,16 @@
     const totalChunks = Math.ceil(file.size/chunkSize);
     const manifest = {originalFileName:file.name,originalFileType:file.type,totalChunks};
     let uploadId, next = 0, complete;
+    async function chunkRequest(query, fields, signal, progress) {
+      try {
+        return await request({chunked:'true',...query},{...manifest,uploadId,...fields},signal,progress);
+      } catch (error) {
+        // Retry ordinary network failures from the last confirmed part. Only
+        // reset a dead session, and wait for an explicit retry before sending bytes.
+        if (error.expired) { uploadId = null; next = 0; }
+        throw error;
+      }
+    }
     return {
       async send(signal, progress) {
         if (complete) return complete;
@@ -77,12 +94,12 @@
           for (; next < totalChunks; next++) {
             const start = next * chunkSize;
             const part = new File([file.slice(start,start + chunkSize)],file.name,{type:file.type});
-            const result = await request({chunked:'true'},
-              {...manifest,uploadId,chunkIndex:next,file:part},signal,
+            const result = await chunkRequest({},
+              {chunkIndex:next,file:part},signal,
               ratio => progress((start + part.size*ratio)/file.size));
             if (!result.success) throw new Error('分片未确认，请重试当前分片。');
           }
-          const merged = await request({chunked:'true',merge:'true'},{...manifest,uploadId},signal);
+          const merged = await chunkRequest({merge:'true'},{},signal);
           complete = locationOf(merged);
         }
         progress(1);

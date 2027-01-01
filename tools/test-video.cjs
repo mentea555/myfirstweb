@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const calls = [];
 let rejectOnce = true;
 let denied = false;
+let expire = false;
 class MockRequest {
   upload = {};
   open(method, url) {
@@ -31,12 +32,19 @@ class MockRequest {
       assert.equal(query.get('uploadId'),'active');
     } else if (query.has('chunked')) {
       assert.equal(body.get('uploadId'),'active');
-      if (query.has('merge')) calls.push('merge');
+      if (query.has('merge')) {
+        calls.push('merge');
+        if (expire === 'merge') {
+          this.status = 400;
+          data = {error:'Invalid or expired upload session'};
+        }
+      }
       else {
         const index = Number(body.get('chunkIndex'));
         calls.push(index);
         assert.equal(body.get('file').size,index===2 ? 777 : 8*1024**2);
-        if (index===1 && rejectOnce) {
+        if (index===1 && expire==='part') this.status = 410;
+        else if (index===1 && rejectOnce) {
           rejectOnce = false;
           this.status = 502;
         }
@@ -85,7 +93,18 @@ for(const file of ['admin/video-upload.js','assets/video.js']) {
   await assert.rejects(send(cancelled),/502/);
   cancelled.discard();
   assert.equal(calls.at(-1),'cleanup');
+  for (const stage of ['part','merge']) {
+    const stale = task(large);
+    calls.length = 0;
+    expire = stage;
+    await assert.rejects(send(stale),/会话/);
+    assert.deepEqual(calls,stage==='part'?['init',0,1]:['init',0,1,2,'merge']);
+    expire = false;
+    calls.length = 0;
+    assert.equal(await send(stale),direct);
+    assert.deepEqual(calls,['init',0,1,2,'merge']);
+  }
   denied = true;
   await assert.rejects(send(task(small)),/格式/);
-  console.log('PASS URL validation, direct upload, per-part retry, cleanup and format denial');
+  console.log('PASS URL validation, direct upload, per-part retry, session expiry, cleanup and format denial');
 })().catch(e=>{console.error(e);process.exitCode=1});
