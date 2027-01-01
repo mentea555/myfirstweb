@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node tools/build-clips.mjs",
+  "outputDirectory": "public",
   "headers": [
     {
       "source": "/assets/streams/(.*)",

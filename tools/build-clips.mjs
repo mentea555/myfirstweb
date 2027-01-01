@@ -1,5 +1,5 @@
 // Short public clips only. The build cache is private to Vercel, never a publishing source.
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, mkdtempSync, existsSync,
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, mkdtempSync, existsSync, cpSync,
   copyFileSync, chmodSync, statSync, rmSync, renameSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -73,11 +73,11 @@ export function encode(binary, input, output, timeout) {
   ], {timeout, killSignal:'SIGKILL', windowsHide:true, env:{PATH:process.env.PATH,SystemRoot:process.env.SystemRoot}});
 }
 
-export async function prepare(root) {
+export async function prepare(root, out = root) {
   const clips = publicClips(root);
   if (!clips.length) return {};
   const cache = join(root,'.vercel/cache/clips',version);
-  const dir = join(root,'assets/streams');
+  const dir = join(out,'assets/streams');
   const temp = mkdtempSync(join(tmpdir(),'mentea-'));
   const index = {};
   const deadline = Date.now() + 75000;
@@ -114,7 +114,7 @@ export async function prepare(root) {
       }
     }
     // Only the generated deployment contains the lookup. No extra browser request.
-    const script = join(root,'assets/video.js');
+    const script = join(out,'assets/video.js');
     const js = readFileSync(script,'utf8');
     if (!js.includes(marker)) throw new Error('Missing video lookup marker');
     writeFileSync(script,js.replace(marker,JSON.stringify(index)));
@@ -125,9 +125,18 @@ export async function prepare(root) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  // Never rewrite the checked-out player locally, and never block a note over a clip.
-  if (process.env.VERCEL === '1') {
-    prepare(process.cwd()).catch(error => console.warn('Original video fallback:',error.message));
+export async function build(root) {
+  const out = join(root,'public');
+  // Keep the build cache, functions, unpublished Markdown and tooling out of the static output.
+  for (const item of ['about','admin','assets','card','content','gallery','favicon.ico','index.html']) {
+    cpSync(join(root,item),join(out,item),{
+      recursive:true,
+      filter:path => path !== join(root,'content/notes') && path !== join(root,'assets/streams')
+    });
   }
+  await prepare(root,out).catch(error => console.warn('Original video fallback:',error.message));
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await build(process.cwd());
 }
