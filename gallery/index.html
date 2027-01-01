@@ -9,7 +9,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
-  <meta name="description" content="插画作品画廊 —— 点开图片阅读笔记">
+  <meta name="description" content="插画与视频画廊，点开作品阅读笔记">
+  <link rel="stylesheet" href="/assets/video.css?v=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Serif+SC:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -401,7 +402,7 @@
       min-height: 0;
       overflow: hidden;
     }
-    .sheet-media img {
+    #sheetImg {
       max-width: 100%;
       max-height: 100%;
       width: auto;
@@ -409,8 +410,8 @@
       object-fit: contain;
       display: block;
     }
-    .sheet-media.is-loading img { opacity: 0; }
-    .sheet-media img { transition: opacity 0.25s ease; }
+    .sheet-media.is-loading #sheetImg { opacity: 0; }
+    #sheetImg { transition: opacity 0.25s ease; }
     /* 大图加载中：同样的扫光骨架 */
     .sheet-media.is-loading::after {
       content: "";
@@ -706,6 +707,22 @@
     .masonry .tile:hover,.masonry .tile:active { transform:none }
     .pin-open { width:100%; display:block; position:relative; padding:0; text-align:left; cursor:zoom-in }
     .pin-open:focus-visible { outline:3px solid var(--accent); outline-offset:-4px }
+    .pin-video { position:absolute; top:9px; left:9px; display:flex; align-items:center; gap:5px;
+      padding:4px 9px; border:1px solid #ffffff36; border-radius:20px; color:white; background:#161423bd;
+      backdrop-filter:blur(10px); font-size:12px; font-weight:600; line-height:1.45; pointer-events:none }
+    .pin-video::before { content:""; width:9px; height:11px; background:#d5caff; clip-path:polygon(0 0,100% 50%,0 100%) }
+    .film-cover { display:grid; place-items:center; width:100%; aspect-ratio:4/5; padding:16px;
+      text-align:center; color:white; font-weight:700; overflow-wrap:anywhere;
+      background:radial-gradient(ellipse at 22% 5%,#8e78cc88,transparent 66%),
+        repeating-linear-gradient(135deg,#fff0 0 9px,#ffffff09 9px 10px),#181429 }
+    .film-cover strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden }
+    .pin-open:has(.film-cover) .pin-caption { display:none }
+    .more-like button { position:relative }
+    .more-like .pin-video { padding:6px; font-size:0; gap:0; top:5px; left:5px }
+    @media (max-width:480px) {
+      .pin-video { top:7px; left:7px; font-size:11px; padding:4px 7px }
+      .film-cover { padding:12px; font-size:14px }
+    }
     .pin-caption { display:flex; flex-direction:column; position:absolute; bottom:0; inset-inline:0; padding:42px 15px 12px;
       color:white; background:linear-gradient(transparent,#0c081bd1); opacity:0; transition:opacity .18s; line-height:1.5; pointer-events:none }
     .pin-caption strong { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
@@ -781,7 +798,7 @@
       }
     }
     @media (prefers-reduced-motion:reduce) {
-      .pin-caption,.tile-save,.swatch,.more-like img,.sheet-media img { transition:none }
+      .pin-caption,.tile-save,.swatch,.more-like img,#sheetImg { transition:none }
       .more-like button:hover img,.sheet-close:active { transform:none }
     }
 
@@ -897,6 +914,7 @@
     </div>
   </div>
 
+  <script src="/assets/video.js?v=1"></script>
   <script>
     /* ============================================================
        基础配置：与主站 index.html 保持一致
@@ -1451,6 +1469,7 @@
           title: data.title || file.name.replace(/\.mdx?$/i, ''),
           date: data.date || '',
           cover: data.thumbnail || data.cover || data.image || '',
+          video: window.MenteaVideo?.parse(data.video)?.url || '',
           description: data.description || data.summary || '',
           tags: Array.isArray(data.tags) ? data.tags : (data.tags ? [data.tags] : []),
           galleryTags: Array.isArray(data.gallery_tags) ? data.gallery_tags : (data.gallery_tags ? [data.gallery_tags] : []),
@@ -1578,20 +1597,23 @@
       const want = String(galleryTag || '').trim();
       return posts
         .filter(p => (p.galleryTags || []).some(t => String(t).trim()) ||
-          (want && (p.tags || []).some(t => String(t).trim().toLowerCase() === want.toLowerCase())))
+          (p.tags || []).some(t => (want && String(t).trim().toLowerCase() === want.toLowerCase()) ||
+            (p.video && String(t).trim() === '视频')))
         .map((p) => {
           const cover = normalizeImageUrl(p.cover);
+          const tags = new Set((p.galleryTags || []).map(t => String(t).trim()).filter(Boolean));
+          if (p.video) tags.add('视频');
           return {
             title: p.title || '无标题',
             date: p.date || '',
-            cover: cover,
-            tags: [...new Set((p.galleryTags || []).map(t => String(t).trim()).filter(Boolean))],
+            cover: p.video && (cover === p.video || /\.(mp4|webm)(?:[?#]|$)/i.test(cover)) ? '' : cover,
+            video: p.video,
+            tags: [...tags],
             body: p.body || '',
             filename: p.filename || ''
           };
         })
-        // 没有有效封面的条目这个页面无法展示（卡片就是图片本身）
-        .filter((it) => it.cover);
+        .filter((it) => it.cover || it.video);
     }
 
     /* 列数：按可用宽度自适应。
@@ -1761,6 +1783,7 @@
     async function drawPalette(it) {
       const version = ++colorVersion;
       $('swatches').replaceChildren();
+      if (it.video) { $('palette').hidden = true; return; }
       $('palette').hidden = false;
       $('colorHint').textContent = '正在取色…';
       let colors = paletteCache.get(it.cover);
@@ -1794,6 +1817,11 @@
       });
     }
 
+    const filmBadge = '<span class="pin-video" aria-hidden="true">视频</span>';
+    function filmCover(title) {
+      return '<span class="film-cover" aria-hidden="true"><strong>'+escapeHtml(title)+'</strong></span>';
+    }
+
     function related(it, items) {
       const host = $('moreLike');
       host.replaceChildren();
@@ -1804,10 +1832,18 @@
       for (const m of matches) {
         const b=document.createElement('button');
         b.type='button'; b.title=m.title; b.setAttribute('aria-label','继续看 '+m.title);
-        const img = new Image();
-        img.alt=m.title; img.src=thumbUrl(m.cover);
-        img.onerror=()=>{img.onerror=null; if (img.getAttribute('src') !== m.cover) img.src=m.cover;};
-        b.append(img); b.onclick=()=>openSheet(items.indexOf(m)); host.append(b);
+        if (m.cover) {
+          const img = new Image();
+          img.alt=m.title; img.src=thumbUrl(m.cover);
+          img.onerror=()=>{
+            img.onerror=null;
+            if (m.video) img.outerHTML=filmCover(m.title);
+            else if (img.getAttribute('src') !== m.cover) img.src=m.cover;
+          };
+          b.append(img);
+        } else b.innerHTML=filmCover(m.title);
+        if (m.video) b.insertAdjacentHTML('beforeend',filmBadge);
+        b.onclick=()=>openSheet(items.indexOf(m)); host.append(b);
       }
     }
 
@@ -1828,11 +1864,13 @@
       const html = items.map((it,i) => {
         const alt = escapeHtml(it.title || '插画');
         const pin = saved.has(it.filename);
-        return '<article class="tile is-loading" data-idx="'+i+'">' +
-          '<button type="button" class="pin-open" aria-label="打开：'+alt+'">' +
+        const visual = !it.cover ? filmCover(it.title) :
           '<img class="tile-img" data-state="loading" alt="'+alt+'" ' +
           (i < columnCount * 2 ? 'loading="eager" fetchpriority="high" ' : 'loading="lazy" ') +
-          'decoding="async" src="'+escapeHtml(thumbUrl(it.cover))+'" data-original="'+escapeHtml(it.cover)+'">' +
+          'decoding="async" src="'+escapeHtml(thumbUrl(it.cover))+'" data-original="'+escapeHtml(it.cover)+'">';
+        return '<article class="tile'+(it.cover?' is-loading':'')+'" data-idx="'+i+'">' +
+          '<button type="button" class="pin-open" aria-label="'+(it.video?'打开视频：':'打开：')+alt+'">' +
+          visual + (it.video ? filmBadge : '') +
           '<span class="pin-caption"><strong>'+alt+'</strong><small>'+escapeHtml(it.tags.slice(0,3).join(' · '))+'</small></span></button>' +
           '<button type="button" class="tile-save" data-save="'+i+'" aria-pressed="'+pin+'" aria-label="'+
           (pin?'取消收藏 ':'收藏 ')+alt+'">'+heart+'</button></article>';
@@ -1863,6 +1901,14 @@
             return;
           }
           const orig = img.dataset.original || '';
+          if (tile?.querySelector('.pin-video')) {
+            // No full-size or proxy retries for video posters.
+            settled = true;
+            tile.classList.remove('is-loading');
+            img.outerHTML = filmCover(img.alt);
+            scheduleTiles();
+            return;
+          }
           const step = img.dataset.step || 'thumb';
           const cur = img.getAttribute('src') || '';
           // 第 1 跳失败：换原图直连（src 没变过才换，避免同址死循环）
@@ -1970,38 +2016,23 @@
 
     let lastFocus = null;
 
-    function openSheet(idx) {
-      const items = sheetItems || visibleItems();
-      if (!items[idx]) return;
-      const direction = sheetItems ? Math.sign(idx - currentIndex) : 0;
-      if (!sheetItems) lastFocus = document.activeElement;
-      currentIndex = idx;
-      sheetItems = items;
-      const it = items[idx];
-      activeArt = it;
-      document.querySelector('main').inert = true;
-      savedButton($('saveArt'), it, true);
-      $('copyFallback').hidden = true;
-      $('shuffleAgain').disabled = items.length < 2;
-      $('original').hidden = true;
-      try {
-        const url = new URL(it.cover, location.href);
-        if (['https:', 'http:'].includes(url.protocol)) {
-          $('original').href = url.href;
-          $('original').hidden = false;
-        }
-      } catch {}
-      drawPalette(it);
-      related(it,items);
-      const sheet = $('sheet');
+    function updateSheetMedia(it, direction) {
       const media = $('sheetMedia');
       const img = $('sheetImg');
       const msg = $('sheetMediaMsg');
-
-      // ---- 图 ----
+      window.MenteaVideo?.stop(media);
+      media.querySelector('.mt-video')?.remove();
+      msg.hidden = true;
+      img.hidden = !!it.video;
+      if (it.video) {
+        img.onload = img.onerror = null;
+        img.removeAttribute('src');
+        media.classList.remove('is-loading');
+        media.prepend(MenteaVideo.create(it.video, {poster:thumbUrl(it.cover), title:it.title}));
+        return;
+      }
       // 先沿用列表预览，原图就绪后再替换。旧请求不能覆盖下一幅作品。
       media.classList.add('is-loading');
-      msg.hidden = true;
       const preview = localPreviews[it.cover];
       const full = new Image();
       img.onload = () => {
@@ -2037,6 +2068,33 @@
         msg.hidden = false;
       };
       full.src = it.cover;
+    }
+
+    function openSheet(idx) {
+      const items = sheetItems || visibleItems();
+      if (!items[idx]) return;
+      const direction = sheetItems ? Math.sign(idx - currentIndex) : 0;
+      if (!sheetItems) lastFocus = document.activeElement;
+      currentIndex = idx;
+      sheetItems = items;
+      const it = items[idx];
+      activeArt = it;
+      document.querySelector('main').inert = true;
+      savedButton($('saveArt'), it, true);
+      $('copyFallback').hidden = true;
+      $('shuffleAgain').disabled = items.length < 2;
+      $('original').hidden = true;
+      try {
+        const url = new URL(it.cover, location.href);
+        if (it.cover && ['https:', 'http:'].includes(url.protocol)) {
+          $('original').href = url.href;
+          $('original').hidden = false;
+        }
+      } catch {}
+      drawPalette(it);
+      related(it,items);
+      const sheet = $('sheet');
+      updateSheetMedia(it, direction);
 
       // ---- 文字 ----
       $('sheetTitle').textContent = it.title || '无标题';
@@ -2087,6 +2145,7 @@
       if (!sheet || sheet.hidden) return;
       // 走历史返回进来的这条路径（opt.fromHistory）：记录已被浏览器消费，不用再 back
       if (!(opt && opt.fromHistory)) dropSheetHistory();
+      window.MenteaVideo?.stop(sheet);
       sheet.classList.remove('show');
       document.body.classList.remove('sheet-locked');
       currentIndex = -1;
@@ -2096,6 +2155,7 @@
       const finish = () => {
         if (currentIndex >= 0) return;
         sheet.hidden = true;
+        $('sheetMedia').querySelector('.mt-video')?.remove();
         const img = $('sheetImg');
         img.onload = img.onerror = null;
         img.removeAttribute('src');

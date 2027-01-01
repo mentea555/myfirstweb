@@ -77,13 +77,17 @@ collections:
         widget: "image"
         required: false
         media_library: { allow_multiple: false }
+      - label: "视频"
+        name: "video"
+        widget: "menteavideo"
+        required: false
       - label: "普通标签 · 首页"
         name: "tags"
         widget: "tags"
         multiple: true
         required: false
         default: []
-        options: ["插画", "随笔", "影评"]
+        options: ["插画", "随笔", "影评", "视频"]
         hint: "首页的筛选和文章卡片只显示这里的标签。"
       - label: "插画专属标签 · 仅画廊"
         name: "gallery_tags"
@@ -92,7 +96,7 @@ collections:
         required: false
         default: []
         options: ["练习", "设计", "作品", "原创", "同人", "角色", "场景", "速写"]
-        hint: "输入后按回车添加。填一项并上传封面，画廊就会收录。留空时仍可用普通标签「插画」收录。"
+        hint: "输入后按回车添加。有封面或视频时，填一项即可收录。视频也可用普通标签「视频」收录。"
       - label: "正文"
         name: "body"
         widget: "richtext"
@@ -100,7 +104,7 @@ collections:
         buttons: ["bold", "italic", "strikethrough", "code", "link", "heading-two", "heading-three", "quote", "bulleted-list", "numbered-list"]
         modes: ["rich_text", "raw"]
         editor_components: ["image", "code-block"]
-      - { label: "只发画廊", name: "gallery_only", widget: "boolean", default: false, required: false, hint: "需有封面，并填写插画专属标签或普通收录标签。" }
+      - { label: "只发画廊", name: "gallery_only", widget: "boolean", default: false, required: false, hint: "需有封面或视频，并填写画廊标签或普通收录标签。" }
       - { label: "存为草稿", name: "draft", widget: "boolean", default: false, required: false }
       - { label: "置顶", name: "featured", widget: "boolean", default: false, required: false }
       - { label: "发布日期", name: "date", widget: "datetime", hint: "默认今天，上传图片后可自动使用文件日期。" }

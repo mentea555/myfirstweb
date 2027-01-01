@@ -141,7 +141,7 @@
       const meta=element('span','mt-meta');
       if(date&&list)meta.append(element('time','mt-date',date[1]));
       const tags=[...asArray(note.gallery_tags),...asArray(note.tags)];
-      meta.append(element('span','mt-type',String(tags[0]||(privateLabel?'':cover?'作品':'笔记'))));
+      meta.append(element('span','mt-type',String(note.video?'视频':tags[0]||(privateLabel?'':cover?'作品':'笔记'))));
       const visibility=privateLabel||scopeLabel(note);
       const chip=element('span','mt-view',visibility);
       chip.dataset.scope=visibility;
@@ -235,7 +235,9 @@
       return h('div',{className:'mt-note'},
         h('div',{className:'mt-note-head'},h('strong',null,'实时预览'),h('span',null,scope)),
         h('article',null,
-          cover ? h('img',{src:cover,key:cover,alt:'作品封面',referrerPolicy:'no-referrer',
+          data.get('video') && window.MenteaVideoPreview
+            ? h(window.MenteaVideoPreview,{src:data.get('video'),poster:cover,title:data.get('title')})
+            : cover ? h('img',{src:cover,key:cover,alt:'作品封面',referrerPolicy:'no-referrer',
             onError:e=>{if(e.target.getAttribute('src')!==src)e.target.src=src}}):
           !data.get('body') && h('div',{className:'mt-placeholder'},
             h('svg',{width:38,height:38,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.3,strokeLinejoin:'round'},
@@ -251,6 +253,7 @@
     }
   });
   CMS.registerPreviewStyle('/admin/note-preview.css?v=1');
+  CMS.registerPreviewStyle('/assets/video.css?v=1');
   CMS.registerPreviewTemplate('notes',NotePreview);
 
   function catalogue(files) {

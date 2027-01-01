@@ -1,0 +1,36 @@
+#nc-root .mv-field {
+  width:100%; min-width:0; padding:14px; border:1px dashed #c9cce3; border-radius:11px;
+  background:#f9f9fd; color:#424764; font:14px/1.55 var(--sk-font); box-sizing:border-box
+}
+#nc-root .mv-field:focus-within,#nc-root .mv-field.over {border-color:#6856d6;background:#f4f3ff}
+#nc-root .mv-field input[type=file] {display:none!important}
+#nc-root .mv-source,.mv-file,.mv-actions,.mv-btn span {display:flex;align-items:center;gap:9px}
+#nc-root .mv-source input[type=text] {
+  flex:1;min-width:0;width:100%;height:36px;border:1px solid #e2e1ee!important;
+  border-radius:7px!important;background:white!important;padding:0 10px!important;font:13px/1.4 var(--sk-font)!important;
+  box-shadow:none!important;color:#27273d!important
+}
+#nc-root .mv-source input[type=text]:focus {outline:2px solid #9688e4;outline-offset:1px}
+#nc-root .mv-field .mv-btn {border:0;box-shadow:none;border-radius:7px;background:transparent;
+  color:#555c79;min-height:36px;cursor:pointer;font:500 13px/1.4 var(--sk-font);
+  padding:6px 9px;flex:none;white-space:nowrap}
+#nc-root .mv-field .mv-btn.pick {background:#ebe9ff;color:#5749b9}
+#nc-root .mv-field .mv-btn.strong {background:#6053cb;color:white;padding-inline:15px}
+#nc-root .mv-field .mv-btn.remove {color:#b33851}
+#nc-root .mv-field .mv-btn:focus-visible {outline:2px solid #9386df;outline-offset:2px}
+#nc-root .mv-field .mv-btn:hover {filter:brightness(.93)}
+#nc-root .mv-file img {width:74px;height:52px;object-fit:contain;background:#161624;border-radius:7px}
+#nc-root .mv-file>div {min-width:0}
+#nc-root .mv-file strong {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#nc-root .mv-field small,#nc-root .mv-field .mv-help {font:12px/1.6 var(--sk-font);color:#656b83}
+#nc-root .mv-field .mv-help {margin:8px 0 0}
+#nc-root .mv-field .mv-help.error {color:#b03247}
+#nc-root .mv-actions {flex-wrap:wrap;margin-top:11px}
+#nc-root .mv-progress {display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:6px;font-size:13px}
+#nc-root .mv-progress progress {grid-column:1/-1;width:100%;height:8px;accent-color:#6155cf}
+@media(max-width:960px) {
+  #nc-root .mv-source {flex-wrap:wrap}
+  #nc-root .mv-source input[type=text] {order:3;flex-basis:100%;font-size:16px!important}
+  #nc-root .mv-source .remove {margin-left:auto}
+  #nc-root .mv-field .mv-btn {min-height:40px}
+}

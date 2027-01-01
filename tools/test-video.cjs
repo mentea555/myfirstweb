@@ -1,0 +1,91 @@
+// node tools/test-video.cjs — no credentials or live uploads.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const calls = [];
+let rejectOnce = true;
+let denied = false;
+class MockRequest {
+  upload = {};
+  open(method, url) {
+    this.url = new URL(url);
+    assert.equal(method,'POST');
+    assert.equal(this.url.origin,'https://cloudflare-imgbed-bnw.pages.dev');
+    assert.equal(this.url.searchParams.get('uploadChannel'),'cfr2');
+    assert.equal(this.url.searchParams.get('authCode'),'fake');
+  }
+  send(body) {
+    const query = this.url.searchParams;
+    this.status = 200;
+    let data = [{src:'/file/sample.mp4'}];
+    if (denied) {
+      this.status = 400;
+      data = {code:'UPLOAD_FORMAT_NOT_ALLOWED'};
+    } else if (query.has('initChunked')) {
+      calls.push('init');
+      assert.equal(body.get('totalChunks'),'3');
+      data = {uploadId:'active'};
+    } else if (query.has('cleanup')) {
+      calls.push('cleanup');
+      assert.equal(query.get('uploadId'),'active');
+    } else if (query.has('chunked')) {
+      assert.equal(body.get('uploadId'),'active');
+      if (query.has('merge')) calls.push('merge');
+      else {
+        const index = Number(body.get('chunkIndex'));
+        calls.push(index);
+        assert.equal(body.get('file').size,index===2 ? 777 : 8*1024**2);
+        if (index===1 && rejectOnce) {
+          rejectOnce = false;
+          this.status = 502;
+        }
+        data = {success:this.status===200};
+      }
+    } else {
+      calls.push('direct');
+      assert.equal(body.get('file').type,'video/mp4');
+    }
+    this.responseText = JSON.stringify(data);
+    this.onload();
+    this.onloadend();
+  }
+}
+const env = {
+  URL,URLSearchParams, FormData, File, DOMException, XMLHttpRequest:MockRequest,
+  window:{addEventListener(){}}, localStorage:{getItem:()=>'fake'},
+  location:{href:'https://www.menteaweb.com/',origin:'https://www.menteaweb.com'}
+};
+for(const file of ['admin/video-upload.js','assets/video.js']) {
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),env);
+}
+
+(async()=>{
+  const {parse} = env.window.MenteaVideo;
+  for (const invalid of ['javascript:alert(1)','//example.com/clip.mp4','https://abc.test/iframe',
+    'https://bilibili.com.fake.test/video/BV1AB411c7mD','https://user:password@abc.test/clip.webm']) {
+    assert.equal(parse(invalid),null);
+  }
+  assert.equal(parse('https://www.bilibili.com/video/BV1AB411c7mD/?p=2&extra=1').page,2);
+  assert.equal(parse('https://cdn.example.org/clip.webm').kind,'file');
+  const {task} = env.window.MenteaUpload;
+  const ctl = new AbortController();
+  const send = job => job.send(ctl.signal,()=>{});
+  const small = new File(['test'],'clip.mp4',{type:'video/mp4'});
+  const large = new File([new Uint8Array(16*1024**2+777)],'clip.mp4',{type:'video/mp4'});
+  const direct = await send(task(small));
+  assert.equal(direct,'https://cloudflare-imgbed-bnw.pages.dev/file/sample.mp4');
+  const job = task(large);
+  await assert.rejects(send(job),/502/);
+  assert.equal(await send(job),direct);
+  job.discard();
+  assert.deepEqual(calls,['direct','init',0,1,1,2,'merge']);
+  const cancelled = task(large);
+  rejectOnce = true;
+  await assert.rejects(send(cancelled),/502/);
+  cancelled.discard();
+  assert.equal(calls.at(-1),'cleanup');
+  denied = true;
+  await assert.rejects(send(task(small)),/格式/);
+  console.log('PASS URL validation, direct upload, per-part retry, cleanup and format denial');
+})().catch(e=>{console.error(e);process.exitCode=1});
