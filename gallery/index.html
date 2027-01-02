@@ -914,7 +914,7 @@
     </div>
   </div>
 
-  <script src="/assets/video.js?v=3"></script>
+  <script src="/assets/video.js?v=4"></script>
   <script>
     /* ============================================================
        基础配置：与主站 index.html 保持一致
@@ -1207,7 +1207,7 @@
 
     // 由 tools/cache-previews.py 缓存的封面直接从本站取。新作品先用原图。
     function thumbUrl(url) {
-      return localPreviews[url] || url;
+      return localPreviews[url] || window.MenteaVideo?.posterUrl?.(url) || url;
     }
     function fullUrl(url) {
       if (!proxiableImage(url)) return url;
@@ -2028,7 +2028,7 @@
         img.onload = img.onerror = null;
         img.removeAttribute('src');
         media.classList.remove('is-loading');
-        media.prepend(MenteaVideo.create(it.video, {poster:thumbUrl(it.cover), title:it.title}));
+        media.prepend(MenteaVideo.create(it.video, {poster:localPreviews[it.cover] || it.cover, title:it.title}));
         return;
       }
       // 先沿用列表预览，原图就绪后再替换。旧请求不能覆盖下一幅作品。

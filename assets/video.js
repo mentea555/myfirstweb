@@ -4,6 +4,8 @@
 
   // Populated only in the deployment workspace. Originals remain on the file host.
   const renditions = /* public-clips */ {};
+  const posters = /* public-posters */ {};
+  const posterUrl = url => Object.hasOwn(posters, url) ? posters[url] : url;
 
   function parse(raw) {
     const value = typeof raw === 'string' ? raw.trim() : '';
@@ -73,9 +75,12 @@
         image.decoding = 'async';
         image.alt = '';
         image.referrerPolicy = 'no-referrer';
-        image.onerror = () => image.remove();
+        image.onerror = () => {
+          if (image.src !== thumb.href) image.src = thumb.href;
+          else image.remove();
+        };
         image.onload = () => root.classList.toggle('mt-portrait', image.naturalHeight > image.naturalWidth);
-        image.src = thumb.href;
+        image.src = posterUrl(thumb.href);
         button.append(image);
       }
     }
@@ -205,5 +210,5 @@
     return root;
   }
 
-  window.MenteaVideo = {parse, create, stop};
+  window.MenteaVideo = {parse, create, stop, posterUrl};
 })();

@@ -11,11 +11,15 @@ import { isSuppressed } from '../lib/public-notes.js';
 const MB = 1024 ** 2;
 const digest = data => createHash('sha256').update(data).digest('hex');
 const marker = '/* public-clips */ {}';
+const posterMarker = '/* public-posters */ {}';
 const version = '540-v1';
 const clipPattern = /^video:[ \t]*(['"]?)(https:\/\/cloudflare-imgbed-bnw\.pages\.dev\/file\/(\d{10,16})_clip-\d{10,16}\.mp4)\1[ \t]*\r?$/m;
 
-export function publicClips(root) {
+const posterPattern = /^thumbnail:[ \t]*(['"]?)(https:\/\/cloudflare-imgbed-bnw\.pages\.dev\/file\/\d{10,16}_poster-\d{10,16}\.(?:webp|png))\1[ \t]*\r?$/m;
+
+function publicMedia(root) {
   const clips = new Map();
+  const covers = new Map();
   for (const file of readdirSync(join(root, 'content/notes'))) {
     if (!/\.mdx?$/i.test(file)) continue;
     const path = 'content/notes/' + file;
@@ -27,9 +31,35 @@ export function publicClips(root) {
     if (/^(?:draft|hidden)\s*:(?![ \t]*(?:false|"false"|'false')[ \t]*(?:#.*)?\r?$)/im.test(fields)) continue;
     if (fields.match(/^video:/gm)?.length !== 1) continue;
     const match = clipPattern.exec(fields);
-    if (match) clips.set(match[2], Number(match[3]));
+    if (!match) continue;
+    clips.set(match[2], Number(match[3]));
+    const poster = posterPattern.exec(fields);
+    if (poster && fields.match(/^thumbnail:/gm)?.length === 1) covers.set(match[2], poster[2]);
   }
-  return [...clips].sort((a,b) => b[1] - a[1]).slice(0,12).map(([url]) => url);
+  const urls = [...clips].sort((a,b) => b[1] - a[1]).slice(0,12).map(([url]) => url);
+  return {urls, covers};
+}
+
+export function publicClips(root) {
+  return publicMedia(root).urls;
+}
+
+// Copy the author's exact small cover. Never derive a still from a different frame
+// or override an edited thumbnail when the CMS changes ahead of a deployment.
+async function copyPoster(url, cache, dir) {
+  const ext = url.endsWith('.webp') ? '.webp' : '.png';
+  const cached = join(cache, digest(url).slice(0,24) + ext);
+  const limit = 256 * 1024;
+  const data = existsSync(cached) ? readFileSync(cached) : await download(url, limit, 4000);
+  const valid = ext === '.webp'
+    ? data.toString('ascii',0,4) === 'RIFF' && data.toString('ascii',8,12) === 'WEBP' &&
+      data.readUInt32LE(4) + 8 === data.length
+    : data.subarray(0,8).toString('hex') === '89504e470d0a1a0a' && data.toString('ascii',12,16) === 'IHDR';
+  if (!valid || data.length > limit) throw new Error('Invalid cover');
+  if (!existsSync(cached)) writeFileSync(cached, data);
+  const name = digest(data).slice(0,24) + ext;
+  writeFileSync(join(dir, name), data);
+  return '/assets/streams/' + name;
 }
 
 async function download(url, limit, timeout) {
@@ -78,18 +108,27 @@ export function encode(binary, input, output, timeout, saver = false) {
 }
 
 export async function prepare(root, out = root) {
-  const clips = publicClips(root);
+  const {urls:clips, covers} = publicMedia(root);
   if (!clips.length) return {};
   const cache = join(root,'.vercel/cache/clips',version);
   const dir = join(out,'assets/streams');
   const temp = mkdtempSync(join(tmpdir(),'mentea-'));
   const index = {};
+  const posters = {};
   const deadline = Date.now() + 75000;
   let binary, bytes = 0;
   try {
     mkdirSync(cache,{recursive:true});
     mkdirSync(dir,{recursive:true});
     for (const url of clips) {
+      const poster = covers.get(url);
+      if (poster && !posters[poster] && Date.now() < deadline) {
+        try {
+          posters[poster] = await copyPoster(poster,cache,dir);
+        } catch {
+          console.warn('Cover unavailable, retaining original');
+        }
+      }
       const id = digest(url).slice(0,24);
       const input = join(temp,'source.mp4');
       let source;
@@ -126,8 +165,8 @@ export async function prepare(root, out = root) {
     // Only the generated deployment contains the lookup. No extra browser request.
     const script = join(out,'assets/video.js');
     const js = readFileSync(script,'utf8');
-    if (!js.includes(marker)) throw new Error('Missing video lookup marker');
-    writeFileSync(script,js.replace(marker,JSON.stringify(index)));
+    if (!js.includes(marker) || !js.includes(posterMarker)) throw new Error('Missing video lookup marker');
+    writeFileSync(script,js.replace(marker,JSON.stringify(index)).replace(posterMarker,JSON.stringify(posters)));
     console.log('Prepared',Object.keys(index).length,'public clips,',bytes,'bytes');
     return index;
   } finally {
