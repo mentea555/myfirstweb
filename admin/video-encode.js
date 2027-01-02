@@ -1,4 +1,4 @@
-/* Optional, real-time transcoding of a local File. No fetch, uploads or remote URLs. */
+/* The file stays local until upload. Load the optional indexing code only for compression. */
 (function () {
   'use strict';
   const H264 = 'video/mp4;codecs=avc1.42E028';
@@ -7,6 +7,53 @@
   const available = () => !!(window.MediaRecorder && MediaRecorder.isTypeSupported?.(AAC) &&
     MediaRecorder.isTypeSupported(H264) && HTMLCanvasElement.prototype.captureStream &&
     HTMLVideoElement.prototype.captureStream && HTMLVideoElement.prototype.requestVideoFrameCallback);
+
+  // Chrome MediaRecorder writes unindexed fragments. Copy the already encoded packets
+  // into a seekable MP4 without encoding a second time. Only handles our own AVC/AAC.
+  // Mediabunny 1.66.8 (MPL 2.0) https://github.com/Vanilagy/mediabunny/tree/v1.66.8
+  async function fastStart(file, library, signal) {
+    signal?.throwIfAborted();
+    const { Input, MP4, BlobSource, Output, BufferTarget, Mp4OutputFormat,
+      EncodedAudioPacketSource, EncodedVideoPacketSource, EncodedPacketSink } = library;
+    const input = new Input({formats:[MP4],source:new BlobSource(file)});
+    let output;
+    try {
+      const target = new BufferTarget();
+      output = new Output({target,format:new Mp4OutputFormat({fastStart:'in-memory'})});
+      const copies = [];
+      for (const track of await input.getTracks()) {
+        const codec = await track.getCodec();
+        let source;
+        if (track.isVideoTrack() && codec === 'avc') {
+          source = new EncodedVideoPacketSource(codec);
+          output.addVideoTrack(source,{rotation:await track.getRotation()});
+        } else if (track.isAudioTrack() && codec === 'aac') {
+          source = new EncodedAudioPacketSource(codec);
+          output.addAudioTrack(source);
+        } else return file;
+        copies.push(async () => {
+          const meta = {decoderConfig:await track.getDecoderConfig()};
+          let first = true;
+          for await (const packet of new EncodedPacketSink(track).packets()) {
+            signal?.throwIfAborted();
+            await source.add(packet,first ? meta : undefined);
+            first = false;
+          }
+          source.close();
+        });
+      }
+      signal?.throwIfAborted();
+      await output.start();
+      await Promise.all(copies.map(copy => copy()));
+      signal?.throwIfAborted();
+      await output.finalize();
+      signal?.throwIfAborted();
+      return new File([target.buffer],file.name,{type:'video/mp4',lastModified:file.lastModified});
+    } finally {
+      input.dispose();
+      if (output?.state === 'started') await output.cancel().catch(() => {});
+    }
+  }
 
   async function compress(file, {signal, onProgress} = {}) {
     const cancel = () => new DOMException('已取消本地压缩', 'AbortError');
@@ -20,7 +67,8 @@
     video.preload = 'auto';
     const tracks = new Set();
     const canvas = document.createElement('canvas');
-    let recorder, url, frameId, timer, rejectTask, progress = 0;
+    let recorder, url, frameId, timer, muxTimer, rejectTask, progress = 0;
+    const indexing = new AbortController();
     const interruption = new Promise((_, reject) => { rejectTask = reject; });
     const fail = message => rejectTask(new Error(message));
     const abort = () => rejectTask(cancel());
@@ -61,6 +109,9 @@
         report(1);
         return file;
       }
+      // Avoid buffering another full copy of large clips on memory-constrained devices.
+      const muxer = duration < 140 && /^https?:$/.test(location.protocol)
+        ? import('/admin/vendor/mediabunny-1.66.8.mjs').catch(() => null) : null;
       const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
       const even = n => Math.max(2, Math.round(n * scale / 2) * 2);
       canvas.width = even(video.videoWidth);
@@ -120,9 +171,21 @@
         throw new Error('画面或音轨不完整，请保留原文件');
       if (recorder.state !== 'inactive') recorder.stop();
       await guard(stopped);
-      const result = new File(parts, file.name.replace(/\.[^.]+$/, '') + '-轻量.mp4',
+      let result = new File(parts, file.name.replace(/\.[^.]+$/, '') + '-轻量.mp4',
         {type:'video/mp4', lastModified:file.lastModified});
       if (!result.size) throw new Error('未生成有效的视频，请保留原文件');
+      if (muxer && result.size < 24 * 1024 ** 2) {
+        // Keep a usable recording if the optional bundle is offline or slow to arrive.
+        const timeout = new Promise(resolve => { muxTimer = setTimeout(resolve,3500); });
+        const library = await guard(Promise.race([muxer,timeout]));
+        clearTimeout(muxTimer);
+        if (library) {
+          watchdog();
+          // A mux error still permits validating the recording. Keep interruption outside
+          // the fallback so cancellation or a hidden tab always stops the whole job.
+          result = await guard(fastStart(result,library,indexing.signal).catch(() => result));
+        }
+      }
       const check = await read(result);
       if (check.getAudioTracks().length !== audio.length || video.videoWidth !== canvas.width ||
           video.videoHeight !== canvas.height || Math.abs(video.duration - duration) > Math.max(.35, duration * .035))
@@ -142,6 +205,8 @@
       throw new Error('本地压缩失败，请使用原文件或更换浏览器');
     } finally {
       clearTimeout(timer);
+      clearTimeout(muxTimer);
+      indexing.abort();
       signal?.removeEventListener('abort', abort);
       document.removeEventListener('visibilitychange', background);
       if (frameId != null) video.cancelVideoFrameCallback(frameId);

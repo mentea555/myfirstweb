@@ -1,10 +1,10 @@
 // node tools/test-clips.mjs — synthetic notes and cached fixtures only.
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { prepare, publicClips } from './build-clips.mjs';
+import { prepare, publicClips, editorMuxer } from './build-clips.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'mentea-test-'));
 const notes = join(root,'content/notes');
@@ -36,6 +36,21 @@ try {
   assert.ok(readFileSync(player,'utf8').includes(JSON.stringify(index)));
   assert.ok(!readFileSync(player,'utf8').includes(clip(2)));
   console.log('PASS public clip selection, cache reuse, deployment mapping and hidden/draft exclusion');
+
+  const fetch = globalThis.fetch;
+  const vendor = join(root,'admin/vendor');
+  const editorCache = join(root,'.vercel/cache/editor');
+  mkdirSync(vendor,{recursive:true});
+  mkdirSync(editorCache,{recursive:true});
+  writeFileSync(join(editorCache,'mediabunny-1.66.8.mjs'),'corrupt cache');
+  try {
+    globalThis.fetch = async () => new Response('corrupt package');
+    await assert.rejects(editorMuxer(root,editorCache), /Unexpected muxer package/);
+    assert.deepEqual(readdirSync(vendor),[]);
+    console.log('PASS reject corrupt editor cache and package without publishing either');
+  } finally {
+    globalThis.fetch = fetch;
+  }
 } finally {
   rmSync(root,{recursive:true,force:true});
 }

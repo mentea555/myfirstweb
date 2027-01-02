@@ -135,6 +135,33 @@ export async function prepare(root, out = root) {
   }
 }
 
+// Self-host the pinned muxer only in the editor. Verify cached bytes on every build
+// so a corrupt cache or package can never provide code to an author's session.
+export async function editorMuxer(out, cache) {
+  const bundle = 'mediabunny-1.66.8';
+  const sha256 = 'e3792bdb58f6ea8de3d74a30b380057661a7621447a54df21090a0b3c8da8d8b';
+  const target = join(out,'admin/vendor/'+bundle+'.mjs');
+  const cached = cache && join(cache,bundle+'.mjs');
+  if (cached && existsSync(cached)) {
+    const data = readFileSync(cached);
+    if (digest(data) === sha256) return writeFileSync(target,data);
+  }
+  const response = await fetch('https://registry.npmjs.org/mediabunny/-/'+bundle+'.tgz',
+    {redirect:'error',signal:AbortSignal.timeout(12000)});
+  if (!response.ok) throw new Error('Cannot fetch muxer');
+  const pkg = Buffer.from(await response.arrayBuffer());
+  if (createHash('sha512').update(pkg).digest('base64') !== '/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==')
+    throw new Error('Unexpected muxer package');
+  const js = execFileSync('tar',['-xzOf','-','package/dist/bundles/mediabunny.min.mjs'],
+    {input:pkg,timeout:8000,maxBuffer:2*MB,windowsHide:true});
+  if (digest(js) !== sha256) throw new Error('Unexpected muxer bundle');
+  writeFileSync(target,js);
+  if (cached) {
+    mkdirSync(cache,{recursive:true});
+    writeFileSync(cached,js);
+  }
+}
+
 export async function build(root) {
   const out = join(root,'public');
   // Keep the build cache, functions, unpublished Markdown and tooling out of the static output.
@@ -144,7 +171,10 @@ export async function build(root) {
       filter:path => path !== join(root,'content/notes') && path !== join(root,'assets/streams')
     });
   }
-  await prepare(root,out).catch(error => console.warn('Original video fallback:',error.message));
+  await Promise.all([
+    prepare(root,out).catch(error => console.warn('Original video fallback:',error.message)),
+    editorMuxer(out,join(root,'.vercel/cache/editor')).catch(error => console.warn('Local muxing skipped:',error.message))
+  ]);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
