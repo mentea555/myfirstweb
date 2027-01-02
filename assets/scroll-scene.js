@@ -81,15 +81,12 @@
     const intro = ease(y/Math.min(bottom*.38,height*1.1)), end = ease((p-.35)/.62);
     const first = journal?.getBoundingClientRect(), last = signature?.getBoundingClientRect();
     const css = scene.style;
-    css.setProperty('--journey', p.toFixed(5));
     css.setProperty('--warm',(1-intro).toFixed(4));
     css.setProperty('--middle',(intro*(1-end)).toFixed(4));
     css.setProperty('--cool',end.toFixed(4));
     css.setProperty('--turn',(intro*6+p*14-3).toFixed(3)+'deg');
-    css.setProperty('--travel',(-(y*.105)%54).toFixed(2)+'px');
     css.setProperty('--map-x',(-6+13*intro-13*end).toFixed(2)+'%');
     css.setProperty('--map-y',(10-12*intro-10*p).toFixed(2)+'%');
-    css.setProperty('--scan',(17*intro+81*p).toFixed(2)+'vw');
     css.setProperty('--rail-alpha',(.65*intro).toFixed(3));
     if (intro>0) {
       const amount = p<.38 ? 1-ease((p-.27)/.11) : p<.52 ? ease((p-.38)/.14) :

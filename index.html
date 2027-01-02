@@ -14,22 +14,39 @@
   <meta name="description" content="数字画作、笔记与灵感存档">
   <meta name="theme-color" content="#111315">
   <link rel="preload" as="fetch" href="/api/bundle" crossorigin>
-  <link rel="preload" as="style" href="/assets/studio.css?v=field1">
+  <link rel="preload" as="style" href="/assets/studio.css?v=print2">
   <!-- Asynchronous, self-hosted Markdown rendering. Plain text until both libraries are ready. -->
   <script async src="/assets/vendor/dompurify-3.5.2/purify.min.js"></script>
   <script async src="/assets/vendor/marked-18.4.2/marked.umd.js"></script>
 
   <style>
+    /* Hallmark · Mentea · genre: editorial · base styles, navigation, previews and editor · v2.0.0 */
+    @media (scripting: none) { #feed .post-card[aria-hidden="true"] { display:none } }
     /* ============ 主题变量 ============ */
     :root {
-      --accent: #6366f1;
-      --accent-soft: rgba(99, 102, 241, 0.25);
+      --accent: #ff682b;
+      --accent-on: #111315;
+      --accent-soft: rgb(255 104 43 / 22%);
+      --font-code: 'JetBrains Mono', Consolas, monospace;
+      --editor-outline: rgb(125 135 155 / 50%);
+      --handle-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+      --note-scrim: rgb(6 8 12 / 76%);
+      --lightbox-scrim: rgb(4 6 9 / 93%);
+      --image-shadow: 0 24px 72px rgb(0 0 0 / 60%);
+      --on-media: #f6f6f3;
+      --media-muted: #bec1c4;
+      --media-edge: rgb(246 246 243 / 25%);
+      --media-label: rgb(12 14 20 / 83%);
+      --slide-matte: #1b1e20;
+      --slide-shade: #05070d;
+      --frame-shadow: 0 6px 14px rgb(0 0 0 / 26%);
+      --frame-shadow-current: 0 6px 16px rgb(0 0 0 / 33%);
       --radius: 16px;
       --page-width: 1180px;
       --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
       /* 以下由可视化编辑器（content/layout.json）驱动 */
-      --card-padding: 26px;
-      --card-gap: 30px;
+      --card-padding: 24px;
+      --card-gap: 32px;
       --line-height: 1.78;
       --title-scale: 1;
       --hero-title-size: 2.15rem;
@@ -38,34 +55,36 @@
          只有用户真去改过颜色，才覆盖主题自带的配色。 */
     }
     html[data-theme="dark"] {
-      --bg: #0f1117;
-      --card-bg: rgba(26, 29, 39, 0.7);
-      --card-border: rgba(255, 255, 255, 0.08);
-      --text: #e2e8f0;
-      --text-strong: #ffffff;
-      --text-dim: #94a3b8;
-      --body-text: #cbd5e1;
-      --glow-1: rgba(99, 102, 241, 0.15);
-      --glow-2: rgba(236, 72, 153, 0.10);
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-      --hover-border: rgba(255, 255, 255, 0.15);
-      --chip-bg: rgba(255, 255, 255, 0.06);
+      --bg: #111315;
+      --card-bg: #1b1e20;
+      --card-border: #363a3d;
+      --text: #e9e9e5;
+      --text-strong: #f6f6f3;
+      --text-dim: #a1a7aa;
+      --body-text: #c9cdcf;
+      --hover-border: #666b6f;
+      --chip-bg: rgb(246 246 243 / 6%);
     }
     html[data-theme="light"] {
-      --bg: #f6f7fb;
-      --card-bg: rgba(255, 255, 255, 0.85);
-      --card-border: rgba(15, 23, 42, 0.08);
-      --text: #25303f;
-      --text-strong: #0f172a;
-      --text-dim: #6b7788;
-      --body-text: #3d4855;
-      --glow-1: rgba(99, 102, 241, 0.12);
-      --glow-2: rgba(236, 72, 153, 0.08);
-      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-      --hover-border: rgba(15, 23, 42, 0.16);
-      --chip-bg: rgba(15, 23, 42, 0.05);
+      --bg: #eff0ee;
+      --card-bg: #fafbf9;
+      --card-border: #c7cccd;
+      --text: #25282b;
+      --text-strong: #15181b;
+      --text-dim: #565d63;
+      --body-text: #393f44;
+      --hover-border: #92999f;
+      --chip-bg: rgb(21 24 27 / 5%);
+      --accent: #b94000;
+      --accent-on: #fafbf9;
+      --accent-soft: rgb(185 64 0 / 14%);
     }
 
+    html, body { overflow-x: clip; }
+    h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    button { font-family: inherit; }
+    button:disabled { cursor: default; opacity: .55; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     /* 内容驱动的隐藏优先级最高 */
     [hidden] { display: none !important; }
@@ -74,10 +93,6 @@
       background-color: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      background-image:
-        radial-gradient(at 0% 0%, var(--glow-1) 0px, transparent 50%),
-        radial-gradient(at 100% 100%, var(--glow-2) 0px, transparent 50%);
-      background-attachment: fixed;
       -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; }
@@ -98,10 +113,9 @@
     /* 编辑画布模式（仅 /index.html?designer=1 时生效） */
     html.designer-mode .admin-btn { display: none !important; }
     html.designer-mode .block {
-      outline: 1px dashed rgba(125, 135, 155, 0.5);
+      outline: 1px dashed var(--editor-outline);
       outline-offset: 6px;
       border-radius: 6px;
-      transition: outline-color 0.15s ease;
     }
     html.designer-mode .block:hover { outline-color: var(--accent); }
     html.designer-mode .block.is-selected {
@@ -118,7 +132,7 @@
       height: 32px;
       border-radius: 9px;
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-on);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -129,7 +143,7 @@
       opacity: 0;
       pointer-events: auto !important;
       transition: opacity 0.15s ease;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      box-shadow: var(--handle-shadow);
       user-select: none;
     }
     .designer-drag-handle:active { cursor: grabbing; }
@@ -138,7 +152,7 @@
     /* ============ 公告条 ============ */
     .announce {
       margin-bottom: 24px;
-      padding: 12px 18px;
+      padding: 12px 20px;
       border-radius: 12px;
       background: var(--accent-soft);
       border: 1px solid var(--card-border);
@@ -146,7 +160,7 @@
       color: var(--text);
       line-height: 1.6;
       /* 右端避开右上角的悬浮按钮（详见 .float-dock 附近的「避让」说明） */
-      padding-right: calc(18px + var(--float-safe, 0px));
+      padding-right: calc(20px + var(--float-safe, 0px));
     }
 
     /* ============ 顶部导航 ============ */
@@ -157,7 +171,7 @@
       gap: 20px;
       flex-wrap: wrap;
       border-bottom: 1px solid var(--card-border);
-      padding-bottom: 22px;
+      padding-bottom: 24px;
       margin-bottom: 36px;
     }
     .brand { text-decoration: none; display: block; min-width: 0; }
@@ -179,8 +193,7 @@
       display: flex;
       align-items: center;
       align-content: center;
-      gap: 10px;
-      row-gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       min-width: 0;
     }
@@ -192,26 +205,23 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      row-gap: 10px;
       min-width: 0;
     }
     .nav a, .admin-btn {
       padding: 8px 16px;
-      border-radius: 9999px;
+      border-radius: var(--radius);
       background: var(--card-bg);
       border: 1px solid var(--card-border);
       color: var(--text);
       text-decoration: none;
       font-size: 0.84rem;
       font-weight: 600;
-      transition: all 0.2s ease;
-      backdrop-filter: blur(10px);
+      transition: color .2s, border-color .2s;
       white-space: nowrap;
     }
     .nav a:hover, .admin-btn:hover {
       border-color: var(--accent);
-      box-shadow: 0 0 15px var(--accent-soft);
-      transform: translateY(-1px);
+      color: var(--text-strong);
     }
     .admin-btn { color: var(--text-strong); }
 
@@ -220,7 +230,7 @@
        想加多少项都不用再担心排版。 */
     .nav-toggle {
       display: none;
-      width: 42px; height: 42px;
+      width: 44px; height: 44px;
       align-items: center; justify-content: center;
       border-radius: 12px;
       background: var(--card-bg);
@@ -228,87 +238,68 @@
       color: var(--text-strong);
       cursor: pointer;
       padding: 0;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease;
       flex-shrink: 0;
-      backdrop-filter: blur(10px);
     }
-    .nav-toggle:hover { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-soft); }
+    .nav-toggle:hover { border-color: var(--accent); }
     .nav-toggle svg { display: block; }
     .nav-toggle .ico-close { display: none; }
     header.nav-open .nav-toggle .ico-bars { display: none; }
     header.nav-open .nav-toggle .ico-close { display: block; }
 
-    @media (max-width: 720px) {
-      /* 汉堡按钮出现，导航折叠成抽屉 */
+    /* 无脚本时保留默认的换行导航。只有支持交互的窄屏才折叠菜单。 */
+    @media (max-width: 720px) and (scripting: enabled) {
+      header { position: relative; flex-wrap: nowrap; align-items: center; }
+      .brand { flex: 1; }
       .nav-toggle { display: flex; }
       .nav {
         position: absolute;
-        top: calc(100% + 10px);
+        top: calc(100% + 8px);
         left: 0;
         right: 0;
         z-index: 50;
-        /* 抽屉是竖排列表。注意 #navLinks 本身是个 span，
-           只设 flex-direction 管不到它内部的链接 —— 必须让它也变成
-           块级 flex 容器，否则几个链接会挤在同一行互相重叠。 */
-        display: flex;
+        display: none;
         flex-direction: column;
         align-items: stretch;
-        row-gap: 6px;
-        padding: 10px;
-        border-radius: 14px;
+        row-gap: 4px;
+        padding: 8px;
+        border-radius: var(--radius);
         background: var(--card-bg);
         border: 1px solid var(--card-border);
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-        backdrop-filter: blur(18px);
-        /* 收起时不可见、不可点，避免挡到下面内容 */
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-8px);
-        transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
       }
-      header.nav-open .nav {
-        opacity: 1;
-        visibility: visible;
-        transform: translateY(0);
-      }
+      header.nav-open .nav { display: flex; }
       #navLinks {
-        display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
         width: 100%;
       }
       .nav a, .admin-btn {
         width: 100%;
+        min-height: 44px;
         text-align: center;
-        padding: 11px 14px;
-        border-radius: 10px;
+        padding: 12px 16px;
+        border-radius: 8px;
         display: block;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
-      /* 折叠后不再需要 header 的换行留白 */
-      header { position: relative; flex-wrap: nowrap; align-items: center; }
-      .brand { flex: 1; }
+    }
+    @media (max-width: 720px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+      header.nav-open .nav { animation: menu-in .18s ease-out; }
+      @keyframes menu-in { from { opacity: .4; transform: translateY(-8px); } }
     }
 
     /* ============ 首屏骨架 ============ */
-    .skeleton-line {
-      height: 12px;
-      border-radius: 6px;
-      background: linear-gradient(90deg, var(--chip-bg) 25%, var(--hover-border) 37%, var(--chip-bg) 63%);
-      background-size: 400% 100%;
-      animation: shimmer 1.4s ease infinite;
-      margin-bottom: 10px;
-    }
+    .skeleton-line, .skeleton-block { background: var(--chip-bg); }
+    .skeleton-line { height: 12px; border-radius: 6px; margin-bottom: 12px; }
     .skeleton-line.w-40 { width: 40%; }
     .skeleton-line.w-60 { width: 60%; }
     .skeleton-line.w-85 { width: 85%; }
-    .skeleton-block {
-      height: 180px;
-      border-radius: 10px;
-      background: linear-gradient(90deg, var(--chip-bg) 25%, var(--hover-border) 37%, var(--chip-bg) 63%);
-      background-size: 400% 100%;
-      animation: shimmer 1.4s ease infinite;
+    .skeleton-block { height: 180px; border-radius: 8px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .skeleton-line, .skeleton-block { animation: placeholder 1s ease-in-out 4 alternate; }
+      @keyframes placeholder { to { opacity: .55; } }
     }
-    @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 
     /* ============ 作品放大 / 看大图 ============ */
     /* 预览独立于列表位置。标题栏固定，只有正文区域滚动。 */
@@ -318,7 +309,7 @@
     }
     .zoom-backdrop {
       position: fixed; inset: 0; padding: 0;
-      background: rgba(6, 8, 12, .72); backdrop-filter: blur(4px); cursor: zoom-out;
+      background: var(--note-scrim); cursor: zoom-out;
     }
     .zoom-backdrop[open] { display: grid; place-items: center; }
     .zoom-backdrop::backdrop, .lightbox::backdrop { background: transparent; }
@@ -326,23 +317,23 @@
       width: min(720px, 93vw); max-height: 89vh; max-height: min(90dvh, 100dvh - 28px);
       display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
       background: var(--card-bg); border: 1px solid var(--card-border);
-      box-shadow: 0 20px 80px #0006; cursor: auto; text-align: left;
+      cursor: auto; text-align: left;
     }
     .zoom-heading {
       display: flex; align-items: flex-start; gap: 16px; justify-content: space-between;
-      padding: 18px 22px 15px; border-bottom: 1px solid var(--card-border);
+      padding: 20px 24px 16px; border-bottom: 1px solid var(--card-border);
     }
     .zoom-heading .post-title {
-      margin: 0; padding: 3px 0 0; font-size: clamp(18px, 2vw, 24px);
+      margin: 0; padding: 4px 0 0; font-size: clamp(18px, 2vw, 24px);
       max-height: 21dvh; overflow: auto; overflow-wrap: anywhere;
     }
     .zoom-close {
       cursor: pointer; flex: none; width: 40px; height: 40px;
       border: 1px solid var(--card-border); background: transparent;
-      color: var(--text-strong); font: 24px/1 Arial;
+      color: var(--text-strong); font: 24px/1 var(--font);
     }
     .zoom-close:hover { background: var(--chip-bg); color: var(--signal); }
-    .zoom-content { overflow: auto; min-width: 0; overscroll-behavior: contain; padding: 16px 22px 20px; }
+    .zoom-content { overflow: auto; min-width: 0; overscroll-behavior: contain; padding: 16px 24px 20px; }
     .zoom-content .post-cover, .zoom-content .post-body img {
       max-height: 48vh; max-height: min(49dvh, 450px); object-fit: contain;
     }
@@ -350,10 +341,12 @@
     .zoom-content .post-body h2 { font-size: 1.2rem; }
     .zoom-content .post-tag { color: var(--text-dim); background: none; padding: 0; border: 0; }
     .zoom-content .post-body img { cursor: zoom-in; }
-    body.zoom-locked { overflow: hidden; }
+    /* overflow-x:clip 会改变 body 向视口传播滚动属性的方式，同步锁住根节点。 */
+    body.zoom-locked { overflow-y: hidden; }
+    html:has(body.zoom-locked) { overflow-y: hidden; }
     @media(max-width: 600px), (max-height: 520px) {
       .zoom-paper { max-height: calc(100dvh - 28px); }
-      .zoom-heading { align-items: center; padding: 10px 12px 10px 16px; }
+      .zoom-heading { align-items: center; padding: 12px 12px 12px 16px; }
       .zoom-content { padding: 12px 16px 16px; }
       .zoom-content .post-meta { margin-bottom: 12px; }
     }
@@ -374,8 +367,7 @@
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background: rgba(4, 6, 9, 0.9);
-      backdrop-filter: blur(6px);
+      background: var(--lightbox-scrim);
       opacity: 0;
       visibility: hidden;
       transition: opacity 0.22s ease, visibility 0.22s;
@@ -386,7 +378,7 @@
       max-width: 100%;
       max-height: 100%;
       border-radius: 12px;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+      box-shadow: var(--image-shadow);
       cursor: default;
       object-fit: contain;
       transition: opacity 0.2s ease;
@@ -398,14 +390,14 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      color: rgba(255, 255, 255, 0.85);
+      color: var(--on-media);
       font-size: 0.9rem;
       text-align: center;
       line-height: 1.7;
-      padding: 20px 26px;
+      padding: 20px 24px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--media-label);
+      border: 1px solid var(--media-edge);
       max-width: min(520px, 82vw);
     }
     .lightbox .lb-hint {
@@ -414,14 +406,14 @@
       left: 0;
       right: 0;
       text-align: center;
-      color: rgba(255, 255, 255, 0.62);
+      color: var(--media-muted);
       font-size: 0.82rem;
       pointer-events: none;
     }
 
     /* ============ 悬浮快捷按钮 ============
        position: fixed → 页面怎么滚都咬在右上角不动。
-       毛玻璃质感与站点卡片保持一致；深/浅主题都靠令牌自动适配。 */
+       深浅主题的按钮底色跟随卡片。 */
     .float-dock {
       position: fixed;
       top: 18px;
@@ -435,7 +427,7 @@
       z-index: 40;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .float-btn {
       width: 46px;
@@ -448,10 +440,6 @@
       border: 1px solid var(--card-border);
       color: var(--text-strong);
       text-decoration: none;
-      /* 毛玻璃：Safari 需要 -webkit- 前缀 */
-      -webkit-backdrop-filter: blur(14px) saturate(150%);
-      backdrop-filter: blur(14px) saturate(150%);
-      box-shadow: var(--shadow);
       transition: transform 0.18s ease, border-color 0.18s ease,
                   color 0.18s ease, background 0.18s ease;
       /* 触屏上点按不该出现灰色高亮块 */
@@ -514,7 +502,7 @@
     }
 
     /* ============ Hero ============ */
-    .hero { margin-bottom: 34px; }
+    .hero { margin-bottom: 32px; }
     /* 徽标用「强调色」做文字时有个坑：强调色一旦调成近黑色（例如 #2d2d2f），
        文字就和浅色底几乎同色 → 整个徽标看不见。
        所以这里不写死用 accent 当字色，而是用 --accent-ink：
@@ -523,14 +511,12 @@
       display: inline-block;
       font-size: 0.75rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
       color: var(--accent-ink, var(--accent));
       background: var(--accent-soft);
       border: 1px solid var(--accent-edge, transparent);
-      padding: 5px 12px;
+      padding: 4px 12px;
       border-radius: 9999px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .hero h2 {
       font-size: var(--hero-title-size, 2.15rem);
@@ -538,7 +524,7 @@
       font-weight: 800;
       letter-spacing: -0.8px;
       color: var(--text-strong);
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .hero p { color: var(--text-dim); font-size: 1.02rem; line-height: 1.7; max-width: 620px; }
 
@@ -548,10 +534,10 @@
       gap: 8px;
       flex-wrap: wrap;
       align-items: center;
-      margin-bottom: 26px;
+      margin-bottom: 24px;
     }
     .chip {
-      padding: 6px 14px;
+      padding: 8px 16px;
       border-radius: 9999px;
       border: 1px solid var(--card-border);
       background: var(--chip-bg);
@@ -559,11 +545,11 @@
       font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: color .18s, background-color .18s, border-color .18s;
       font-family: inherit;
     }
     .chip:hover { color: var(--text-strong); border-color: var(--accent); }
-    .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-on, #fff); }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-on); }
 
     /* ============ 首页轮播图（卡牌堆叠式） ============
        结构：标题行（左标题 + 右按钮）→ 卡牌视口 → 圆点。
@@ -577,13 +563,13 @@
           切换时尤其明显。现在的做法是**卡片永远不透明**，
           靠盖一层深色薄纱（--veil → ::after 的 opacity）来表现「退后」。
           --o 已经不用了：整卡 opacity 全程恒为 1，显隐交给 visibility（见 is-far）。 */
-    .carousel { display: flex; flex-direction: column; gap: 14px; }
+    .carousel { display: flex; flex-direction: column; gap: 16px; }
 
     .carousel-head {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
       flex-wrap: wrap;
     }
     .carousel-title {
@@ -602,8 +588,8 @@
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 15px;
+      gap: 8px;
+      padding: 8px 16px;
       border-radius: 9999px;
       border: 1px solid var(--card-border);
       background: var(--chip-bg);
@@ -612,13 +598,12 @@
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
-      transition: all 0.18s ease;
+      transition: color .18s, background-color .18s, border-color .18s;
     }
-    .carousel-more::after { content: '→'; opacity: 0.72; }
     .carousel-more:hover {
       background: var(--accent);
       border-color: var(--accent);
-      color: var(--accent-on, #fff);
+      color: var(--accent-on);
     }
 
     /* 视口高度 = 卡片高度（由 layoutCarousel() 按可用宽度算好，写进 --carousel-card-h）。
@@ -686,9 +671,9 @@
       content: '';
       position: absolute;
       inset: 0;
-      z-index: 3;                 /* 高于标题层（.carousel-cap 的 z-index: 2） */
+      z-index: 3;
       border-radius: inherit;
-      background: #05070d;
+      background: var(--slide-shade);
       opacity: var(--veil, 0);
       pointer-events: none;
       transition: opacity 0.5s ease;
@@ -722,11 +707,11 @@
       inset: 6px;
       overflow: hidden;
       border-radius: var(--radius);
-      background: #1b1c29;
-      box-shadow: 0 6px 14px #0004;
+      background: var(--slide-matte);
+      box-shadow: var(--frame-shadow);
       isolation: isolate;
     }
-    #carousel .is-current .carousel-frame { box-shadow: 0 6px 16px #0005; }
+    #carousel .is-current .carousel-frame { box-shadow: var(--frame-shadow-current); }
     .carousel-slide:not(.is-current) .carousel-img { object-fit:cover }
     /* Contain the entire centre image. The matte is never laid over the illustration. */
     .carousel-img {
@@ -738,29 +723,6 @@
       -webkit-user-drag: none;   /* 拖拽轮播时别把图当成「可拖的文件」拖出去 */
       object-fit: contain;
     }
-    /* 标题压在图上的那一层：用半透明黑底，两种配色模式下都读得清。
-       ⚠️ 卡片只有 240px 宽（旧版是整行 1020px），内边距与字号都要收小，
-          否则一行字就把画面盖掉一半。 */
-    .carousel-cap {
-      position: absolute;
-      z-index: 2;          /* 必须高于图片那层（.carousel-img 的 z-index: 1） */
-      left: 0;
-      right: 0;
-      bottom: 0;
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 26px 13px 11px;
-      color: #fff;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0));
-      pointer-events: none;
-    }
-    .carousel-cap-time { font-size: 0.72rem; font-weight: 500; opacity: 0.82; }
-
     /* 图片实在打不开时的占位。保留格子（不抽掉），翻页才不会错位。 */
     .carousel-fallback {
       position: relative;
@@ -776,35 +738,24 @@
     }
 
     .carousel-nav {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 36px;
-      height: 36px;
-      padding: 0;
+      width: 40px;
+      height: 40px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 50%;
-      background: rgba(12, 14, 20, 0.5);
-      color: #fff;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-strong);
       cursor: pointer;
-      opacity: 0;
-      backdrop-filter: blur(6px);
-      transition: opacity 0.2s ease, background 0.2s ease;
+      transition: background-color .2s, color .2s;
     }
-    .carousel:hover .carousel-nav,
-    .carousel-nav:focus-visible { opacity: 1; }
-    .carousel-nav:hover { background: rgba(12, 14, 20, 0.8); }
-    .carousel-nav.prev { left: 12px; }
-    .carousel-nav.next { right: 12px; }
+    .carousel-nav:hover { background: var(--accent); color: var(--accent-on); }
 
     .carousel-dots {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .carousel-dot {
@@ -815,13 +766,13 @@
       border-radius: 50%;
       background: var(--hover-border);
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background-color .2s;
     }
     .carousel-dot:hover { background: var(--text-dim); }
-    .carousel-dot.active { width: 18px; border-radius: 9999px; background: var(--accent); }
+    .carousel-dot.active { background: var(--accent); }
 
     .carousel-empty {
-      padding: 26px;
+      padding: 24px;
       text-align: center;
       font-size: 0.84rem;
       line-height: 1.7;
@@ -830,11 +781,6 @@
       border-radius: var(--radius);
     }
 
-    /* 小屏：手指拖拽 / 左右滑即可，箭头太挤就收起来 */
-    @media (max-width: 560px) {
-      .carousel-nav { display: none; }
-      .carousel-cap { font-size: 0.74rem; padding: 22px 10px 9px; }
-    }
     @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
       .carousel-slide { transition: transform .30s cubic-bezier(.2,.75,.25,1); }
       .carousel-slide.is-far { transition: transform .30s cubic-bezier(.2,.75,.25,1), visibility 0s .29s; }
@@ -851,26 +797,24 @@
     }
 
     /* ============ 作品卡片流 ============ */
-    .feed { display: flex; flex-direction: column; gap: var(--card-gap, 30px); }
+    .feed { display: flex; flex-direction: column; gap: var(--card-gap, 32px); }
     .feed[data-columns="2"] {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
     }
     @media (max-width: 720px) {
-      .feed[data-columns="2"] { grid-template-columns: 1fr; }
+      .feed[data-columns="2"] { grid-template-columns: minmax(0, 1fr); }
     }
 
     .post-card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
       border-radius: var(--radius);
-      padding: var(--card-padding, 26px);
-      backdrop-filter: blur(16px);
-      box-shadow: var(--shadow);
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      padding: var(--card-padding, 24px);
+      transition: border-color 0.2s ease;
     }
-    .post-card:hover { transform: translateY(-2px); border-color: var(--hover-border); }
+    .post-card:hover { border-color: var(--hover-border); }
 
     .post-title {
       font-size: calc(1.35rem * var(--title-scale, 1));
@@ -892,17 +836,17 @@
       background: var(--chip-bg);
       border: 1px solid var(--card-border);
       border-radius: 9999px;
-      padding: 2px 10px;
+      padding: 4px 12px;
       font-size: 0.74rem;
       color: var(--text-dim);
     }
     .pin {
       font-size: 0.72rem;
       font-weight: 700;
-      color: var(--accent-on, #fff);
+      color: var(--accent-on);
       background: var(--accent);
       border-radius: 9999px;
-      padding: 2px 10px;
+      padding: 4px 12px;
     }
 
     .post-cover-wrapper {
@@ -910,43 +854,43 @@
       max-height: 480px;
       overflow: hidden;
       border-radius: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
       background: var(--chip-bg);
       display: flex;
       justify-content: center;
     }
     .post-cover { width: 100%; height: auto; object-fit: cover; display: block; }
 
-    .post-desc { color: var(--text-dim); font-size: 0.95rem; line-height: 1.7; margin-bottom: 14px; }
+    .post-desc { color: var(--text-dim); font-size: 0.95rem; line-height: 1.7; margin-bottom: 16px; }
 
     .post-body { font-size: 1rem; line-height: var(--line-height, 1.78); color: var(--body-text); }
     .post-body p { margin-bottom: 12px; }
-    .post-body h1, .post-body h2, .post-body h3 { color: var(--text-strong); margin: 20px 0 10px; line-height: 1.4; }
-    .post-body ul, .post-body ol { margin: 0 0 12px 22px; }
-    .post-body li { margin-bottom: 6px; }
+    .post-body h1, .post-body h2, .post-body h3 { color: var(--text-strong); margin: 20px 0 12px; line-height: 1.4; }
+    .post-body ul, .post-body ol { margin: 0 0 12px 24px; }
+    .post-body li { margin-bottom: 8px; }
     .post-body a { color: var(--link-color, var(--accent)); }
     /* 正文局部上色：颜色由内联 style 给，这里只做一个兜底，
        万一内联被剥掉（极端情况）也不至于变成不可读的透明字 */
     .post-body .text-color { color: inherit; }
     .post-body img { max-width: 100%; border-radius: 8px; margin: 12px 0; }
     .post-body blockquote {
-      border-left: 3px solid var(--accent);
-      padding-left: 14px;
+      border-inline-start: 1px solid var(--card-border);
+      padding-left: 16px;
       color: var(--text-dim);
       margin: 12px 0;
     }
     .post-body code {
-      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-family: var(--font-code);
       font-size: 0.88em;
       background: var(--chip-bg);
-      padding: 2px 6px;
-      border-radius: 5px;
+      padding: 0 4px;
+      border-radius: 4px;
     }
     .post-body pre {
       background: var(--chip-bg);
       border: 1px solid var(--card-border);
       border-radius: 10px;
-      padding: 14px;
+      padding: 16px;
       overflow-x: auto;
       margin: 12px 0;
     }
@@ -959,15 +903,13 @@
       background: var(--card-bg);
       border: 1px solid var(--card-border);
       border-radius: var(--radius);
-      padding: var(--card-padding, 26px);
-      backdrop-filter: blur(16px);
-      box-shadow: var(--shadow);
+      padding: var(--card-padding, 24px);
     }
     .about-card h3 { font-size: 1.1rem; color: var(--text-strong); margin-bottom: 12px; }
 
     footer {
-      margin-top: 46px;
-      padding-top: 22px;
+      margin-top: 48px;
+      padding-top: 24px;
       border-top: 1px solid var(--card-border);
       text-align: center;
       color: var(--text-dim);
@@ -977,43 +919,51 @@
 
     .status-box { text-align: center; padding: 60px 16px; color: var(--text-dim); line-height: 1.7; }
     .status-box code {
-      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-family: var(--font-code);
       font-size: 0.82rem;
       background: var(--chip-bg);
-      padding: 2px 6px;
-      border-radius: 5px;
+      padding: 0 4px;
+      border-radius: 4px;
     }
     .spinner {
       width: 28px; height: 28px;
       border: 3px solid var(--card-border);
       border-top-color: var(--accent);
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
       margin: 0 auto 16px;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: no-preference) {
+      .spinner { animation: spin .8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .nav a, .admin-btn, .nav-toggle, .zoom-close, .lightbox, .lightbox img,
+      .post-card, .chip, .carousel-more, .carousel-dot, .carousel-nav, .designer-drag-handle { transition: none; }
+    }
 
     @media (max-width: 640px) {
-      .container { padding: 26px 16px 60px; }
+      .container { padding: 24px 16px 60px; }
       .hero h2 { font-size: calc(var(--hero-title-size, 2.15rem) * 0.76); }
       .brand h1 { font-size: 1.35rem; }
-      header { margin-bottom: 26px; }
+      header { margin-bottom: 24px; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/studio.css?v=field1">
+  <link rel="stylesheet" href="/assets/studio.css?v=print2">
   <link rel="stylesheet" href="/assets/video.css?v=3">
   <script src="/assets/video.js?v=3"></script>
   <script src="/assets/reel.js?v=visibility1"></script>
-  <script defer src="/assets/scroll-scene.js?v=1"></script>
+  <script defer src="/assets/scroll-scene.js?v=2"></script>
 </head>
 <body>
   <div id="scrollScene" aria-hidden="true">
     <div class="field-amber"></div><div class="field-blue"></div><div class="field-violet"></div>
-    <div class="field-map"></div><div class="field-grid"></div><div class="field-scan"></div>
+    <div class="field-map"></div>
     <canvas id="marginType" width="480" height="96"></canvas>
-    <div class="field-ruler"><i></i></div>
   </div>
 
+  <noscript>
+    <p class="container">加载动态需要启用 JavaScript。也可以访问<a href="/gallery/">画廊</a>或<a href="/about/">关于我</a>。</p>
+  </noscript>
   <div class="container" id="blocks">
     <div id="announce" class="announce block" data-block="announce" hidden></div>
 
@@ -1039,12 +989,11 @@
       </button>
       <nav class="nav" id="navMenu">
         <span id="navLinks"><a href="/">首页</a><a href="/#feed">动态</a><a href="/gallery/">画廊</a><a href="/about/">关于我</a></span>
-        <a hidden id="adminBtn" href="/admin/" class="admin-btn">管理后台 →</a>
+        <a hidden id="adminBtn" href="/admin/" class="admin-btn">管理后台</a>
       </nav>
     </header>
 
     <section class="hero block" id="hero" data-block="hero" hidden>
-      <div class="archive-label" aria-hidden="true"><b></b> ILLUSTRATION <i>/</i> JOURNAL</div>
       <svg class="wordmark" role="img" aria-label="MENTEA" viewBox="0 0 468 112" fill="currentColor">
         <path d="M1 111V1h31l13 55L59 1h30v110H65V51L52 98H37L24 51v60Z"/>
         <path id="word-e" d="M99 1h60v21h-34v22h30v21h-30v25h34v21H99Z"/>
@@ -1059,10 +1008,9 @@
       </div>
       <p id="heroSubtitle"></p>
       <div class="intro-actions">
-        <a href="/gallery/">浏览画廊 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="/gallery/"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 2h6v7H2zM12 2h6v4h-6zM2 13h6v5H2zM12 10h6v8h-6z"/></svg>浏览画廊</a>
         <a href="/#feed">最近动态</a>
       </div>
-      <div class="folio" aria-hidden="true"><span></span> MENTEA &nbsp; / &nbsp; <time id="folioYear"></time></div>
     </section>
 
     <!-- 首页轮播图：按后台逐张选择的顺序显示。
@@ -1070,10 +1018,10 @@
          标题、按钮文字、播放速度在后台「首页轮播图」里改。
          没有可轮播的图时整块自动隐藏（编辑器画布里会显示提示占位）。 -->
     <section class="carousel block" id="carousel" data-block="carousel" aria-label="作品轮播" hidden>
-      <div class="scope" aria-hidden="true"><i></i></div>
       <div class="carousel-head">
         <div class="carousel-titles">
           <h3 class="carousel-title" id="carouselTitle" hidden></h3>
+          <span id="slideCaption"></span>
           <p class="carousel-subtitle" id="carouselSubtitle" hidden></p>
         </div>
         <a class="carousel-more" id="carouselMore" href="/gallery/" hidden></a>
@@ -1085,7 +1033,7 @@
         <div class="carousel-track" id="carouselTrack"></div>
       </div>
       <div class="playback">
-        <span class="frame-index"><b id="frameNumber">01</b> / <span id="frameTotal"></span></span>
+        <span class="frame-index"><b id="frameNumber">01</b><span class="screen-reader">，共</span><span id="frameTotal"></span></span>
         <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="选择作品" hidden></div>
         <button type="button" id="playToggle" aria-label="暂停轮播" hidden>Ⅱ</button>
         <button class="carousel-nav prev" id="carouselPrev" type="button" aria-label="上一张">
@@ -1141,7 +1089,7 @@
     </article>
   </dialog>
   <dialog id="lightbox" class="lightbox" aria-label="查看大图" hidden>
-    <img id="lightboxImg" alt="">
+    <img id="lightboxImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
     <div class="lb-msg" id="lightboxMsg" hidden></div>
     <div class="lb-hint">点击任意空白处返回 · Esc 也可退出</div>
   </dialog>
@@ -1195,7 +1143,7 @@
       font_family: 'jakarta',
       page_width: 1180,
       show_admin_button: false,
-      admin_button_text: '管理后台 →',
+      admin_button_text: '管理后台',
       nav_links: [],
       posts_dir: 'content/notes',
       posts_limit: 0,
@@ -2191,7 +2139,7 @@
         adminBtn.hidden = true;
       } else {
         adminBtn.hidden = false;
-        adminBtn.textContent = s.admin_button_text || '管理后台 →';
+        adminBtn.textContent = s.admin_button_text || '管理后台';
       }
 
       // 右上角悬浮按钮
@@ -2947,11 +2895,11 @@
       }
 
       toolbar.hidden = false;
-      toolbar.innerHTML = '<h2 class="updates-heading">最近动态 <span>JOURNAL</span><canvas class="block-type" width="500" height="94" aria-hidden="true"></canvas></h2>';
+      toolbar.innerHTML = '<h2 class="updates-heading">最近动态<span class="screen-reader"> JOURNAL</span><canvas class="block-type" width="500" height="94" aria-hidden="true"></canvas></h2>';
       ['全部'].concat(tags).forEach((tag) => {
         const btn = document.createElement('button');
         btn.className = 'chip' + (tag === activeTag ? ' active' : '');
-        btn.textContent = tag === '全部' ? '全部动态' : tag;
+        btn.textContent = tag;
         btn.setAttribute('aria-pressed', String(tag === activeTag));
         btn.onclick = () => {
           const keyboard = btn.matches(':focus-visible');
@@ -3088,7 +3036,6 @@
     }
 
     const buildCarouselSlides = MenteaReel.resolve;
-    $('folioYear').textContent = new Date().getFullYear();
 
     function showCarouselSlide(i, userAction) {
       const n = carouselState.slides.length;
@@ -3103,6 +3050,12 @@
       }
       $('frameNumber').textContent = String(carouselState.index + 1).padStart(2,'0');
       $('frameTotal').textContent = String(n).padStart(2,'0');
+      const work = carouselState.slides[carouselState.index];
+      const title = titleIsJustTheDate(work.title, work.date) ? '' : work.title;
+      const caption = carouselState.cfg?.show_caption === false ? ''
+        : [title, work.date && formatDate(work.date)].filter(Boolean).join('  ');
+      $('slideCaption').textContent = caption;
+      $('slideCaption').title = caption;
       applyCarouselLayout();
 
       const dots = $('carouselDots');
@@ -3293,7 +3246,7 @@
       });
     }
 
-    function buildCarouselDom(slides, c) {
+    function buildCarouselDom(slides) {
       const track = $('carouselTrack');
       track.innerHTML = '';
 
@@ -3315,24 +3268,6 @@
         frame.className = 'carousel-frame';
         frame.appendChild(img);
         fig.appendChild(frame);
-
-        if (c.show_caption !== false && (s.title || s.date)) {
-          const cap = document.createElement('figcaption');
-          cap.className = 'carousel-cap';
-          // 标题本身就是这条笔记的日期时，只显示日期那一种写法，别并排出现两个日期
-          if (s.title && !titleIsJustTheDate(s.title, s.date)) {
-            const t = document.createElement('span');
-            t.textContent = s.title;
-            cap.appendChild(t);
-          }
-          if (s.date) {
-            const d = document.createElement('span');
-            d.className = 'carousel-cap-time';
-            d.textContent = formatDate(s.date);
-            cap.appendChild(d);
-          }
-          frame.appendChild(cap);
-        }
         track.appendChild(fig);
       });
       guardImages(track, guardCarouselImage);
@@ -3418,7 +3353,7 @@
       const signature = JSON.stringify(slides) + '|' + title + '|' + subtitle + '|' +
                         buttonText + '|' + buttonUrl + '|' + (c.show_caption !== false);
       if (signature !== carouselState.signature) {
-        buildCarouselDom(slides, c);
+        buildCarouselDom(slides);
         carouselState.signature = signature;
         if (carouselState.index > slides.length - 1) carouselState.index = 0;
       }
@@ -3829,11 +3764,36 @@
         posts = await fetchPosts(settings.posts_dir || 'content/notes');
         const limit = parseInt(settings.posts_limit, 10) || 0;
         const feedPosts = limit > 0 ? posts.slice(0, limit) : posts;
+        // 只接受当前公开列表里存在的标签。分享链接、刷新和浏览器前进后退都保持同一筛选。
+        const tagFromURL = () => {
+          const tag = new URLSearchParams(location.search).get('tag');
+          return tag && settings.show_tags !== false && feedPosts.some(post => post.tags.includes(tag))
+            ? tag : '全部';
+        };
         const render = () => {
           renderPosts(feedPosts, settings, activeTag);
-          renderTagBar(feedPosts, settings, activeTag, tag => { activeTag = tag; render(); });
+          renderTagBar(feedPosts, settings, activeTag, tag => {
+            if (!IS_DESIGNER) {
+              const url = new URL(location.href);
+              if (tag === '全部') url.searchParams.delete('tag');
+              else url.searchParams.set('tag', tag);
+              url.hash = 'feed';
+              history.pushState(history.state, '', url);
+            }
+            activeTag = tag;
+            render();
+          });
           if (IS_DESIGNER) postToParent({ type: 'designer:rendered' });
         };
+        if (!IS_DESIGNER) {
+          activeTag = tagFromURL();
+          window.addEventListener('popstate', () => {
+            const tag = tagFromURL();
+            if (tag === activeTag) return;
+            activeTag = tag;
+            render();
+          });
+        }
         render();
         renderCarousel(posts, carouselCfg);
         syncFeedAnchor();
