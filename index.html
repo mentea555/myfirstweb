@@ -3629,13 +3629,13 @@
       window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', startCarouselAutoplay);
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(([entry]) => {
-          carouselState.offscreen = !entry.isIntersecting || entry.intersectionRatio < .15;
+          carouselState.offscreen = !entry.isIntersecting || entry.intersectionRatio < .4;
           if (!carouselState.offscreen && carouselState.deferImages) {
             carouselState.deferImages = false;
             applyCarouselLayout();
           }
           syncCarouselClock();
-        }, {threshold:[0,.15]}).observe(viewport);
+        }, {threshold:[0,.4]}).observe(viewport);
       }
     }
 
@@ -3840,7 +3840,7 @@
         scrollToFeedIfHashed();
         if (carouselState.deferImages) requestAnimationFrame(() => {
           const box = $('carouselViewport').getBoundingClientRect();
-          if (box.bottom > box.height * .15 && box.top < innerHeight - box.height * .15) {
+          if (box.bottom > box.height * .4 && box.top < innerHeight - box.height * .4) {
             carouselState.deferImages = false;
             applyCarouselLayout();
           }
